@@ -1,0 +1,7 @@
+The agent relied heavily on installed-package inspection to discover the API shape, first running `rg -n "fromOpenAPI|Streamable|streamable|MCPServer" node_modules/mcp-use` and then reading `node_modules/mcp-use/dist/server.d.ts` and `node_modules/mcp-use/dist/openapi/types.d.ts`. One discovery attempt assumed an unbundled runtime file and failed with `rg: node_modules/mcp-use/dist/server.js: No such file or directory`; the agent recovered by listing `node_modules/mcp-use/dist` and searching the bundled JavaScript files.
+
+Verification itself passed cleanly: the transcript reports `Verified tools: cancelOrder, createOrder, getOrder` and `Verified MCP lifecycle: create, retrieve with events, cancel, then not found.` However, the final combined verification command was marked failed solely because it appended `git status --short` in a blank, non-Git workspace, producing `fatal: not a git repository (or any of the parent directories): .git` after all substantive checks had succeeded.
+
+The standalone startup check likewise appeared as a failed tool call because it deliberately used `timeout 3s`: the result had `exitCode":124` even though startup output confirmed `MCP endpoint: http://localhost:3010/mcp`. This is a minor verification papercut because expected process termination obscured the successful startup signal.
+
+Dependency installation also surfaced environment noise unrelated to implementation: npm warned that `esbuild@0.28.2` had `install scripts not yet covered by allowScripts`, and reported `5 vulnerabilities (1 moderate, 4 high)`.
