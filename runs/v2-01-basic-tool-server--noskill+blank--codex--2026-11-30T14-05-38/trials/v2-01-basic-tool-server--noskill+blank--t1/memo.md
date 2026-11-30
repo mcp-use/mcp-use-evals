@@ -1,0 +1,5 @@
+The main friction was API discovery: the agent first pulled the npm README with `npm view mcp-use readme`, then inspected installed declarations using `rg -n "listen\\(|Streamable|streamable|serve\\(" node_modules/mcp-use` and `sed -n '1,140p' node_modules/mcp-use/dist/server.d.ts`. This suggests the package README alone did not provide enough immediately usable detail for `MCPServer.listen()` and tool registration, although the declarations ultimately led to the correct implementation.
+
+Verification was thorough but produced a misleading failed tool result when the long-running server was terminated: `[result] {"exitCode":130,...,"status":"failed"}` even though its output showed `tools/call add /mcp 200`. The final cleanup check was also an unnecessary wrong turn in the blank, non-git workspace: `git status --short` failed with `fatal: not a git repository`.
+
+The agent did not use an mcp-use skill file; its visible resources were the npm metadata/README (`npm view mcp-use version description repository.url`) and direct inspection of `node_modules/mcp-use/dist/server.d.ts` and `node_modules/mcp-use/dist/tools.d.ts`.
