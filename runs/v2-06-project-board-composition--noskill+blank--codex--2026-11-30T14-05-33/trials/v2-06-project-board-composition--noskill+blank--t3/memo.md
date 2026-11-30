@@ -1,0 +1,9 @@
+The agent had to discover the SDK API from package metadata and installed declarations rather than an available skill: it fetched `npm view mcp-use readme`, which pointed to `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`, then searched `node_modules/mcp-use` with `rg -n "resource\\(|listen\\(|Streamable|streamable|http"` and inspected `dist/server.d.ts`, `dist/resources.d.ts`, and `dist/node-http.d.ts`.
+
+The initial npm scaffold caused avoidable TypeScript/module friction. `npm init -y` produced `"type": "commonjs"`, and the first typecheck failed with both `Cannot find name 'process'` and `The current file is a CommonJS module and cannot use 'await' at the top level.` The agent then modified both `package.json` and `tsconfig.json`, after which `npx tsc --noEmit` succeeded.
+
+Process management also cost time. The server was launched twice with `PORT=3100 npx tsx src/server.ts`; the second launch failed with `Error: listen EADDRINUSE: address already in use 127.0.0.1:3100`. Later shutdowns surfaced as tool failures with `"exitCode":143`, even though the logs showed successful requests such as `tools/call resolve_issue /mcp 200`.
+
+A notable SDK papercut was telemetry creating filesystem state despite the task’s no-files requirement. After verification, `find` revealed `./.mcp-use/usage.json`; the agent then grepped SDK internals and found `disabled(){return env("MCP_USE_ANONYMIZED_TELEMETRY")==="false"...}`, deleted the file, and added `Object.assign(globalThis, { __MCP_USE_ANONYMIZED_TELEMETRY__: false });` in `src/server.ts`. It reran the server and explicitly confirmed `no tracker or telemetry state file created`.
+
+There was also a harmless environment mismatch when cleanup used `git status --short` and received `fatal: not a git repository (or any of the parent directories): .git`.

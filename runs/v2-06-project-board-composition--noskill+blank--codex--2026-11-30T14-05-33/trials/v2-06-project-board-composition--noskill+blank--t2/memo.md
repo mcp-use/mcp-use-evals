@@ -1,0 +1,9 @@
+The main discovery cost was learning the SDK API directly from the installed package: the agent inspected `node_modules/mcp-use/README.md`, then opened `dist/server.d.ts`, `dist/resources.d.ts`, and `dist/tools.d.ts`, and grepped for `"resource\\(|listen\\(|streamable|http"`. It did not use a skill file or fetch external docs; verification likewise came from the bundled README excerpt describing `http://localhost:3000/mcp` and `npx mcp-use client`.
+
+The first typecheck failed because Node typings were omitted: `error TS2580: Cannot find name 'process'. Do you need to install type definitions for node?`. The agent then added them with `npm install --save-dev @types/node`, after which `npx tsc --noEmit` passed.
+
+Protocol testing had some command-discovery overhead. A plain probe returned `HTTP/1.1 204 No Content`, after which the agent consulted README/client declarations and invoked three help commands: `npx mcp-use client --help`, `npx mcp-use client local --help`, and `npx mcp-use client local tools call --help`. The CLI also unexpectedly self-installed another package: `[mcp-use] installing @mcp-use/client into /root/.mcp-use/client-sdk…`.
+
+SDK telemetry caused a late cleanup cycle. Running the server created `./.mcp-use/usage.json` containing a persistent `"serverId"`, so the agent deleted it, grepped internals for `"USAGE|usage.*disabled|isUsageDisabled|DISABLE"`, and modified the server. The final source explicitly sets `process.env.MCP_USE_ANONYMIZED_TELEMETRY ??= "false";` in `src/server.ts`, showing that avoiding an SDK-generated identity file required undocumented implementation inspection.
+
+The blank workspace also made the final hygiene command fail because it assumed Git: `warning: Not a git repository. Use --no-index to compare two paths outside a working tree`. This did not affect the implementation, but it was avoidable scaffold friction.
