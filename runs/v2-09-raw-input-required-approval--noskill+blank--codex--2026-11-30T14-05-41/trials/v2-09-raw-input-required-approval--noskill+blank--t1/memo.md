@@ -1,0 +1,9 @@
+The decisive miss was wording on the explicit decline path: `src/server.ts` returns `deploymentError("Deployment was not approved.")`, while the separate accepted-but-false path returns `deploymentError("Deployment was declined.")`. The live verification confirmed only the former—`"text":"Deployment was not approved."`—so the agent did not notice that the grader expected the decline result to contain `decline`.
+
+API discovery relied heavily on grepping installed declarations and implementation rather than documentation, including `rg -n "inputRequired|inputResponse|acceptedContent|streamable" node_modules/mcp-use` and repeated searches under `node_modules/@modelcontextprotocol/server/dist`. No skill file or fetched docs URL appears in the transcript.
+
+The first implementation hit a non-obvious result-typing issue: TypeScript reported that the successful result’s `structuredContent` inferred `deployed: boolean` and that `Property 'isError' is missing`. The agent then modified `package.json`, `src/server.ts`, and `tsconfig.json`, after which `npx tsc --noEmit` passed; the final source uses `deployed: true as const`.
+
+Manual HTTP verification consumed several retries because the modern protocol’s transport requirements were not initially known. An `initialize` request failed because `"an initialize request (legacy handshake) was sent with a modern MCP-Protocol-Version header"`. The next tool call failed because `"the required Mcp-Method header is absent"`, and another failed because `"the required Mcp-Name header is absent"`. The agent discovered the necessary metadata and retry shape by inspecting package internals, including `PROTOCOL_VERSION_META_KEY`, `CLIENT_INFO_META_KEY`, and searches for `"inputResponses"`.
+
+A final generic repository check also produced avoidable noise: `git diff --check` failed with `"Not a git repository"`, despite the build and typecheck having already succeeded.
