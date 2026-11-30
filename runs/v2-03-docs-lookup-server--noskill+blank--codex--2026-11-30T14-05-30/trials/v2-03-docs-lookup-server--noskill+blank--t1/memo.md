@@ -1,0 +1,9 @@
+The agent had to discover the SDK API from the installed package rather than a skill or fetched documentation: it read `node_modules/mcp-use/README.md`, `node_modules/mcp-use/dist/resources.d.ts`, and `node_modules/mcp-use/dist/server.d.ts`, specifically finding the built-in HTTP signature `listen(port?: number | undefined, options?: ListenOptions)`.
+
+The first typecheck failed even though `@types/node` had been installed, because the generated TypeScript configuration omitted Node types: `Cannot find name 'process'` and `add 'node' to the types field in your tsconfig.` The agent then modified `tsconfig.json`, after which it reported `Typechecking now passes`.
+
+Server-process handling caused a minor wrong turn. The combined command `npx tsc --noEmit && PORT=3100 npx tsx src/server.ts` left the server running, so a second launch failed with `listen EADDRINUSE: address already in use 0.0.0.0:3100`. The agent had to inspect processes with `ps -ef | rg 'tsx|server.ts|node'` and later explicitly `kill -TERM 473 514 515 526`.
+
+End-to-end verification required several rounds of CLI help discovery—`npx mcp-use client --help`, then `resources --help`, and then `tools --help`. The client also performed an unexpected on-demand installation: `[mcp-use] installing @mcp-use/client into /root/.mcp-use/client-sdk…`. Running it created `./.mcp-use/usage.json`, which the agent subsequently deleted.
+
+A generic cleanup check also failed because the blank workspace was not a repository: `warning: Not a git repository. Use --no-index to compare two paths outside a working tree`. Finally, binding publicly triggered a security warning—`listen() is serving on 0.0.0.0 without Host validation`—although the implementation intentionally used `server.listen(port, { host: "0.0.0.0" })` in `src/server.ts`.
