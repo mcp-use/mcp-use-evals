@@ -1,0 +1,9 @@
+The decisive miss was output casing: `src/server.ts` returns ``text: `Deleted record ${id}```, while the grader expected a substring `deleted R-1`. The agent’s own verification used a different ID and only checked that deletion completed—`"text":"Deleted record record-1"` followed by “the approved delete completed successfully”—so it did not catch the case-sensitive contract mismatch.
+
+API discovery relied heavily on the installed package rather than a skill or fetched docs: it searched `node_modules/mcp-use/README.md`, `node_modules/mcp-use/dist/server.d.ts`, `resources.d.ts`, `tools.d.ts`, and `middleware/mcp-middleware.d.ts` using `rg -n "\\.use\\(|streamable|tool\\(|resource\\("`. This was productive but relatively broad.
+
+The initial scaffold created an avoidable module-format failure: `npm init -y` produced `"type": "commonjs"`, and the first typecheck failed with `TS1309: The current file is a CommonJS module and cannot use 'await' at the top level.` The agent then modified `package.json`, after which `npx tsc --noEmit` succeeded.
+
+The combined curl verification had a quoting/payload papercut: after the three valid tool results, the command ended with `Invalid JSON`. The agent recovered by issuing a separate `resources/read` request, which returned `"1|read_record|allowed\n2|delete_record|denied\n3|delete_record|allowed"`.
+
+There was also a wasted repository-inspection step in the blank directory: `git status --short && git diff` failed with `fatal: not a git repository`. Finally, dependency installation surfaced but did not resolve environment noise: npm reported `5 vulnerabilities (1 moderate, 4 high)` and warned that `esbuild@0.28.2` had an install script “not yet covered by allowScripts.”
