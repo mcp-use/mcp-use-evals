@@ -1,0 +1,7 @@
+The agent spent substantial discovery effort inspecting npm artifacts before implementation: it ran `npm view mcp-use version description repository.url dist-tags`, listed the tarball with `tar -tzf`, extracted `package/README.md`, and inspected declarations via `package/dist/server.d.ts`, `package/dist/index.d.ts`, and `package/dist/node-http.d.ts`. It also fetched an apparently irrelevant resource, `curl -fsSL https://mcp-use.com/prompt.md`, whose response began `I'm new to Manufact. Help me connect it to this AI client`, suggesting a misleading documentation/discovery detour rather than server API guidance.
+
+The first typecheck failed because Node typings were omitted: `error TS2580: Cannot find name 'process'. Do you need to install type definitions for node?`. The agent recovered by running `npm install --save-dev @types/node && npx tsc --noEmit`, which then exited successfully.
+
+Runtime verification worked, but the foreground server process was ultimately recorded as failed because it was interrupted: `[result] {"exitCode":130,"output":"MCP server listening at http://localhost:3100/mcp ... tools/call add /mcp 200"}`. This is verification-process friction rather than an application failure; the quoted output confirms both startup and the successful call before termination.
+
+The final implementation itself used the discovered SDK shape directly at `src/server.ts`: `server.tool({ name: "add", ... inputSchema: addInput }, async ({ a, b }) => ...)` and `const listener = await server.listen(port);`.
