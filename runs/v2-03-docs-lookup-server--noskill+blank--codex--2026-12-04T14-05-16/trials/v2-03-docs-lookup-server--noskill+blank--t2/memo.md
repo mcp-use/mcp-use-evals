@@ -1,0 +1,9 @@
+The agent had discovery friction around the SDK API: it first fetched the npm metadata/readme (`npm view mcp-use readme`) and then searched installed declarations with `rg -n "resource\\(|resources|Streamable|streamable|serve|listen" node_modules/mcp-use/dist node_modules/mcp-use`. It relied particularly on `node_modules/mcp-use/dist/server.d.ts`, `resources.d.ts`, and `tools.d.ts` to determine registration and listening shapes; no skill file or fetched docs URL appears in the transcript.
+
+The initial scaffold configuration caused a failed typecheck after `npm init` created `"type": "commonjs"`. TypeScript reported both `Cannot find name 'process'` and `The current file is a CommonJS module and cannot use 'await' at the top level`, despite `@types/node` having been installed, so the agent had to modify both `package.json` and `tsconfig.json` before typechecking succeeded.
+
+Process management cost extra time. The combined command `npx tsc --noEmit && PORT=3100 npx tsx src/server.ts` left the server running, and a second launch failed with `Error: listen EADDRINUSE: address already in use 127.0.0.1:3100`. The agent then inspected processes with `ps -ef | rg 'tsx|server.ts'` and reused the existing listener for verification.
+
+The mcp-use CLI provided useful end-to-end verification but incurred an implicit extra install: `npx mcp-use client connect` printed `[mcp-use] installing @mcp-use/client into /root/.mcp-use/client-sdk…`. The agent then successfully used `resources list`, `resources read`, `tools describe`, and `tools call`.
+
+Cleanup also had minor friction: `git diff --check` failed because `Not a git repository`, and killing PID 507 left `root 548 ... node node_modules/.bin/tsx src/server.ts`, requiring another kill and wait.

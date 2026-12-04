@@ -1,0 +1,7 @@
+The agent had SDK discovery friction and relied first on npm metadata/README (`npm view mcp-use readme --json`), then inspected installed declarations with `rg -n "resource\\(" node_modules/mcp-use...` and `sed -n '1,280p' node_modules/mcp-use/dist/server.d.ts`. This worked, but required multiple exploratory calls before implementation.
+
+The first typecheck failed because the initial scaffold omitted Node typings: `error TS2580: Cannot find name 'process'. Do you need to install type definitions for node? Try npm i --save-dev @types/node`. The agent then modified `package.json`, reran `npm install`, and only afterward got a clean `npx tsc --noEmit`.
+
+Verification was thorough but manually verbose: the agent constructed raw JSON-RPC requests with repeated `curl ... -H 'Accept: application/json, text/event-stream' --data ...` rather than using an SDK inspector/client. The server process also surfaced as a failed tool result when stopped, despite successful checks: `{"exitCode":130,...,"status":"failed"}`.
+
+A final repository-status check was unnecessary in the blank workspace and produced another avoidable failure: `fatal: not a git repository (or any of the parent directories): .git`. No mcp-use skill file or fetched documentation URL appears in the transcript; the resources actually used were the npm README and `node_modules/mcp-use/dist/*.d.ts`.
