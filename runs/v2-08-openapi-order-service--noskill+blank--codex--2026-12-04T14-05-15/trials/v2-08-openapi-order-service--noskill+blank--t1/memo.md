@@ -1,0 +1,9 @@
+The agent relied heavily on installed SDK internals rather than external docs, explicitly searching `node_modules/mcp-use` with `rg -n "fromOpenAPI|StreamableHTTP|streamable"` and reading `dist/server.d.ts`, `dist/openapi/types.d.ts`, and `README.md`. This clarified that `listen()` “defaults to `/mcp`” and exposed the `fromOpenAPI` and `listen` signatures.
+
+There was avoidable dependency churn: the first install included `npm install mcp-use@2.0.4 express`, but a later `npm install` reported `removed 74 packages`; the final implementation used Node’s built-in HTTP server (`import { createServer ... } from "node:http"` in `src/server.ts`) rather than Express.
+
+The initial module configuration was inconsistent. Typechecking failed with `TS1470: The 'import.meta' meta-property is not allowed in files which will build into CommonJS output`, after `npm init` had generated `"type": "commonjs"`. The agent then modified `package.json` before typechecking succeeded.
+
+The first lifecycle verifier mishandled streamable HTTP/SSE framing. Its initial run failed with `SyntaxError: Unexpected token 'e', "event: mes"... is not valid JSON`; after modifying `src/verify.ts`, the same verification completed with `MCP lifecycle verified: only orders tools are listed and the order lifecycle passed.` This is a small SDK usability papercut: successful MCP responses arrived as `content-type: text/event-stream` with an `event: message` line rather than directly parseable JSON.
+
+Telemetry behavior caused a late audit and cleanup. The agent found `.mcp-use/usage.json` containing a generated `"serverId"`, then inspected `node_modules/mcp-use/dist/chunk-SJLHP2N2.js`, where the endpoint was `"https://eu.i.posthog.com/i/v0/e/"`. It subsequently modified `src/server.ts`, deleted `.mcp-use/usage.json`, and reran verification until `No telemetry state was created.` The final source documents the workaround as `process.env.MCP_USE_ANONYMIZED_TELEMETRY = "false";`.
