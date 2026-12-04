@@ -1,0 +1,7 @@
+The agent had to discover the SDK shape without a skill file, first querying npm via `npm view mcp-use ...` and then grepping installed declarations with `rg -n "listen\\(|serve\\(|streamable|MCPServer" node_modules/mcp-use/dist node_modules/mcp-use`. This worked, but indicates API-discovery friction rather than a clear, directly used example.
+
+The initial scaffold caused a failed typecheck: `Cannot find name 'process'` despite installing `@types/node`, and `The current file is a CommonJS module and cannot use 'await' at the top level.` The generated package had `"type": "commonjs"`, so the agent had to modify both `package.json` and `tsconfig.json` before `npx tsc --noEmit` passed.
+
+Verification introduced an unexpected CLI-side dependency installation: `[mcp-use] installing @mcp-use/client into /root/.mcp-use/client-sdk…`. The basic endpoint probe was also not informative about MCP readiness, returning only `HTTP/1.1 204 No Content` for `curl ... /mcp`, so the agent proceeded to discover and use `npx mcp-use client --help`.
+
+The final workspace-check command unnecessarily assumed Git and failed with `fatal: not a git repository (or any of the parent directories): .git`; because it chained with `&&`, that also prevented the intended source/package display in that command. Cleanup then required a separate process search and explicit `kill 514 527`.
