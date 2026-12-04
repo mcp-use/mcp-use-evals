@@ -1,0 +1,9 @@
+The decisive miss was a response-text casing mismatch: `src/server.ts` returns ``text: `record ${id}```, while the grader expected content containing `Record R-1`. The agent’s own verification reinforced the mistake because it only checked that the call succeeded—`"text":"record record-1"`—rather than validating the required grader-facing wording.
+
+With no skill/scaffold available, the agent leaned heavily on installed package internals, running `find node_modules/mcp-use` and `rg -n "server\\.use|mcp:tools/call|..."`, then reading `node_modules/mcp-use/dist/server.d.ts`, `middleware/mcp-middleware.d.ts`, and `README.md`. This successfully exposed the middleware and resource API shapes, but consumed several exploratory calls.
+
+Dependency setup needed a repair cycle: the first typecheck failed with `Cannot find name 'process'. Do you need to install type definitions for node?`, after which the agent modified `package.json`, reinstalled, and reran TypeScript successfully.
+
+Manual protocol verification also hit avoidable friction. The first initialize request failed because `"an initialize request (legacy handshake) was sent with a modern MCP-Protocol-Version header"`; retrying with protocol version `2025-06-18` worked. The combined read/delete/resource command then ended with `Invalid JSON`, requiring a separate `resources/read` request. Despite that malformed verification command, the successful outputs showed the intended audit order: `"1|read_record|allowed\\n2|delete_record|denied\\n3|delete_record|allowed"`.
+
+The final summary overstated verification precision by saying `` `read_record` succeeds`` without noting or asserting its exact returned text, even though the observed response was `"text":"record record-1"` and that exact formatting caused the contract failure.
