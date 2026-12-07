@@ -1,0 +1,7 @@
+The agent had SDK discovery friction and relied first on npm metadata/readme (`npm view mcp-use readme --json`), then grepped installed package sources for API shape (`rg -n "listen\\(|serve\\(|streamable|MCPServer" node_modules/mcp-use`) and inspected declarations such as `node_modules/mcp-use/dist/server.d.ts`; no skill file or fetched docs URL appears in the transcript.
+
+The initial npm scaffold created CommonJS (`"type": "commonjs"`), which conflicted with the top-level server startup and caused `TS1309: The current file is a CommonJS module and cannot use 'await' at the top level.` The agent had to inspect `package.json` and modify it before `npx tsc --noEmit` succeeded, showing a small scaffold/configuration trap.
+
+The bundled CLI looked usable for verification—its help advertised `client       Connect to and invoke MCP servers`—but the first connection failed with `@mcp-use/client is required for this command. Install it in this project with its package manager.` This required an unexpected extra `npm install -D @mcp-use/client` despite `mcp-use` already being installed.
+
+Verification itself worked, including repeat claiming (`"Claimed ticket 2."` twice) and the final state (`"Open tickets (1): #2: Billing question"`). The agent nevertheless ended with an avoidable unrelated failure by running Git checks in a blank non-repository directory: `warning: Not a git repository. Use --no-index to compare two paths outside a working tree`, producing exit code 129 after the lifecycle checks had already passed.
