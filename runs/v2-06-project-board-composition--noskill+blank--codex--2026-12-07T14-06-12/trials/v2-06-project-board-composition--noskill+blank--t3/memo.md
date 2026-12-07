@@ -1,0 +1,7 @@
+The agent had to discover the SDK API rather than relying on a skill: it first queried npm with `npm view mcp-use readme`, then inspected installed declarations using `rg -n "resource\\(" node_modules/mcp-use` and `sed -n '1,280p' node_modules/mcp-use/dist/server.d.ts`. This suggests the resource/template and listen APIs were not immediately obvious from the package entry point.
+
+End-to-end testing hit a CLI dependency papercut. Although `npx mcp-use client --help` advertised the client workflow, the first connection failed with `client_install_required` and the message ``@mcp-use/client is required for this command. Install it in this project with its package manager.`` The agent then installed another package via `npm install -D @mcp-use/client` before testing could proceed.
+
+There was also a minor wasted verification step at the end: `git status --short` failed with `fatal: not a git repository (or any of the parent directories): .git`. Because it was chained after `npx tsc --noEmit`, the shell command reported `exitCode:128` despite the preceding typecheck producing no error output, making the final verification look failed for an unrelated reason.
+
+The actual lifecycle validation was otherwise direct: the agent used `npx mcp-use client tracker resources read board://summary --json`, tool calls such as `tools call create_issue`, and reads such as `resources read issue://1`; the server logs confirmed requests including `tools/call create_issue /mcp 200` and `resources/read issue://1 /mcp 200`.
