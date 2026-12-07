@@ -1,0 +1,7 @@
+The main miss was an output-capitalization mismatch in `src/server.ts`: the handler returns ``text: `record ${id}```, while the deterministic check expected `Record R-1`. The agent’s protocol test did not catch this because it called with lowercase `"id":"r-1"` and accepted the response `"text":"record r-1"` without checking the expected capitalization.
+
+API discovery relied heavily on installed package declarations rather than a skill or external docs: it ran `sed` and `rg` across `node_modules/mcp-use/dist/*.d.ts` and `node_modules/mcp-use/README.md`, including searches for `"mcp:tools/call|Streamable|streamable|resource\\(|tool\\(|use\\("`. This was effective but added several exploratory commands before implementation.
+
+The initial project configuration caused a typecheck detour. `npx tsc --noEmit` reported `"The 'import.meta' meta-property is not allowed in files which will build into CommonJS output"`, `"Cannot find name 'process'"`, and `"cannot use 'await' at the top level"`. The agent then inspected `package.json`, modified both `package.json` and `tsconfig.json`, and reran typechecking successfully.
+
+Verification also had avoidable command noise. The combined call sequence ended with `"Invalid JSON"` after the three tool calls, forcing a separate `resources/read` request. The final combined validation command then failed because it ran `git diff --check` outside a repository, producing `"warning: Not a git repository"` and exit code `129`, even though the preceding tool/resource listings and typecheck had completed.
