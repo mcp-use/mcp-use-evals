@@ -1,0 +1,7 @@
+The main discovery detour was probing SDK internals before dependencies existed: `rg: node_modules/mcp-use: IO error ... No such file or directory`, followed by `npm install` and another search for `class MCPServer|listen\(|streamable|transport|tool\(`. The agent then relied on installed declaration files rather than a skill file or fetched docs, inspecting `node_modules/mcp-use/dist/server.d.ts` and its `ListenOptions`/`MCPServer.listen` documentation to confirm HTTP behavior.
+
+A combined inspection command unnecessarily failed because the directory was not a Git repository: `git status --short` produced `exitCode":128`, even though the same command had already emitted the relevant source and configuration. This did not block the repair but added noise.
+
+The live verification was thorough but manually verbose, using raw `curl` JSON-RPC requests with headers such as `MCP-Protocol-Version: 2025-06-18` against `http://127.0.0.1:3100/mcp`. Stopping the foreground server yielded `exitCode":130` and `"status":"failed"` despite successful request logs like `tools/call reserve_stock`; the agent then ran `npx tsc --noEmit` again. This is a tooling papercut: intentional server termination appears as a failed tool call.
+
+Running the SDK also created `.mcp-use/usage.json` containing `{"schemaVersion":1,"serverId":"..."}`, which the agent explicitly deleted via `fileChange({"event":"delete","path":".mcp-use/usage.json"})`. That generated artifact required cleanup even though it was unrelated to the requested implementation.
