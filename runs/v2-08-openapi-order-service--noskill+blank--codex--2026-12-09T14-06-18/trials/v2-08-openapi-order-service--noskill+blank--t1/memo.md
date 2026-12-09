@@ -1,0 +1,9 @@
+The agent spent substantial discovery effort inspecting installed SDK internals rather than relying on a direct OpenAPI example, grepping `node_modules/mcp-use/dist` for `"fromOpenAPI|Streamable|streamable|MCPServer"` and then opening `node_modules/mcp-use/dist/openapi/types.d.ts`, `server.d.ts`, and the bundled implementation to determine that generated request bodies use a `body` argument: `"its generated OpenAPI adapter uses a \`body\` tool argument"`.
+
+The first typecheck failed despite installing `@types/node`, with errors such as `Cannot find name 'node:http'` and `Cannot find name 'Buffer'`. Investigation then exposed a dependency mismatch: `@types/node@26.6.11 invalid: "^25.0.3" from the root project`, requiring package and tsconfig edits before compilation passed.
+
+Process management caused another detour. A combined install/typecheck/start command left the server running, so the next start failed with `Error: listen EADDRINUSE: address already in use 127.0.0.1:3219`. The agent then had to inspect processes via `ps -ef | rg 'tsx src/server|node.*server'` and issue multiple `kill` commands; one process initially remained as `node node_modules/.bin/tsx src/server.ts`.
+
+Client verification also required additional API-shape discovery: the agent searched `@modelcontextprotocol/client` declarations for `"Streamable"` and inspected the `Client` constructor and transport declarations before installing `@modelcontextprotocol/client@2.0.0`. The resulting verifier at `scripts/verify.ts` correctly exercised the generated `body` shape with `arguments: { body: { sku: "green-tea", quantity: 2 } }`.
+
+A final unrelated validation command produced noise because the blank workspace was not a Git repository: `warning: Not a git repository. Use --no-index to compare two paths outside a working tree`. The SDK also created `.mcp-use/usage.json` containing a generated `serverId`, which the agent noticed and deleted after inspection.
