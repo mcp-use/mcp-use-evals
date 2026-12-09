@@ -1,0 +1,9 @@
+The decisive wrong turn was placing the server at root `index.ts`; the SDK build accepted it — `[mcp-use] built index.ts + views ...` — but the required contract looked under `src/`, leaving no `src/index.ts` or `src/server.ts`. Discovery likely encouraged this choice because grepping the installed CLI exposed candidates including `"index.ts","index.tsx","server.ts","server.tsx"`.
+
+The agent leaned heavily on installed-package internals rather than a skill file: it read `node_modules/mcp-use/README.md`, inspected `node_modules/mcp-use/dist/tools.d.ts`, `server.d.ts`, React hook typings, and grepped bundled CLI code for `"mcp-env.d.ts"` and entry resolution. It also used `npx mcp-use --help`; no fetched docs page or mcp-use skill file appears in the transcript.
+
+A scaffold-editing papercut caused an avoidable start failure. `package.json` contained both `"type": "module"` and `"type": "commonjs"`, after which start emitted `Cannot use import statement outside a module`. The agent diagnosed this as a `"duplicate \`type\` field left by the npm initializer"` and repaired it.
+
+Endpoint verification consumed several retries because the hand-written client initially referenced `sessionId` before initialization (`ReferenceError: Cannot access 'sessionId' before initialization`), then treated SSE as JSON (`Unexpected token 'e', "event: mes"... is not valid JSON`), then incorrectly required a session header (`Error: No MCP session id returned`). Inspecting the raw response finally revealed `'content-type': 'text/event-stream'`, after which verification succeeded.
+
+There was also minor cleanup churn: a combined verification command failed solely because `git status` ran outside a repository (`fatal: not a git repository`), and the agent pursued the optional peer package despite the project already building, ending with `npm explain @mcp-use/client` reporting `No dependencies found matching @mcp-use/client`.
