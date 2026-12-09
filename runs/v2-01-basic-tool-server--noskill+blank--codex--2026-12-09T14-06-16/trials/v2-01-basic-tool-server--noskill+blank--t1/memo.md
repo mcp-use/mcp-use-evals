@@ -1,0 +1,7 @@
+The main friction was API discovery: the agent first pulled the package README with `npm view mcp-use readme --json`, which pointed to `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`, then inspected installed declarations using `rg -n "class MCPServer|listen\\(|fetch\\(" node_modules/mcp-use/dist -g '*.d.ts'` and `sed -n '1,130p' node_modules/mcp-use/dist/server.d.ts`. No mcp-use skill file appears in the transcript.
+
+The first typecheck failed even though `@types/node` had been installed: `error TS2591: Cannot find name 'process'` and `Try npm i --save-dev @types/node and then add 'node' to the types field in your tsconfig.` The agent had to inspect `npm ls @types/node typescript` and the existing `tsconfig.json`, then modify the config before `npx tsc --noEmit` passed. This is a small TypeScript setup papercut caused by the initial config omitting Node types.
+
+Runtime verification worked, but the harness represented intentionally stopped foreground servers as failures: the server process ended with `exitCode":130` after logging `tools/call add /mcp 200`, and the default-port run likewise ended with `exitCode":130` after `tools/list /mcp 200` and `tools/call add /mcp 200`. That adds noisy “failed” results despite successful requests.
+
+The final cleanup check also took an avoidable wrong turn because it assumed a Git repository: `git status --short && git diff --check && find ...` stopped immediately with `fatal: not a git repository`. Because the commands were chained with `&&`, the intended final file listing did not execute.
