@@ -1,0 +1,7 @@
+The decisive miss was wording rather than flow behavior: the explicit decline branch returns `terminalError("Deployment was not approved.")` in `src/server.ts`, while the grader reports that this text `did not match {"type":"contains","value":"decline"}`. The separate `approve: false` branch did use `terminalError("Deployment was declined.")`, so inconsistent terminal messages caused the contract-call failure despite the manual decline check showing a single terminal result.
+
+API discovery required substantial node_modules spelunking. The agent first ran `rg -n "inputRequired|inputResponse|acceptedContent|streamable|streamableHTTP|createMCP|MCPServer" node_modules/mcp-use`, then inspected `node_modules/@modelcontextprotocol/server/dist/createMcpHandler-CLhGwQTn.d.mts`; no skill file or fetched docs URL appears in the transcript.
+
+Wire-level verification also had protocol-discovery friction. The first request failed because `an initialize request (legacy handshake) was sent with a modern MCP-Protocol-Version header`. A direct tool call then failed because `the required Mcp-Method header is absent`, followed by another failure because `the required Mcp-Name header is absent`. The call worked only after adding both headers, indicating that the modern raw HTTP request shape was not readily apparent.
+
+The final repository check unnecessarily assumed Git and failed with `fatal: not a git repository (or any of the parent directories): .git`, although the subsequent `npx tsc --noEmit` completed successfully.
