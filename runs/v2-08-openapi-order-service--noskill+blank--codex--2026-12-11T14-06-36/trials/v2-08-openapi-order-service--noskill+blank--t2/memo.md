@@ -1,0 +1,7 @@
+The agent had to discover the SDK API by inspecting installed declarations rather than using a skill or docs: `rg -n "fromOpenAPI|streamable" node_modules/mcp-use` followed by `sed -n '1,220p' node_modules/mcp-use/dist/server.d.ts` and `openapi/types.d.ts`. This successfully revealed `listen(port?: number...)` and the OpenAPI option types, but added setup/discovery work.
+
+Lifecycle verification took a wrong turn because the first combined curl payload was malformed. The response began `Invalid JSON`, after which the remaining calls naturally returned `order ord-1001 not found`. The agent then retried creation separately with `--data-raw`, receiving `{"id":"ord-1001","sku":"green-tea","quantity":2}`, and reran retrieval, cancellation, and the final missing-order check successfully.
+
+There was minor cleanup friction from SDK-generated telemetry state: after execution, `find` showed `./.mcp-use/usage.json`, containing `{"schemaVersion":1,"serverId":...}`, and the agent explicitly deleted it. A final repository check also assumed Git and failed with `fatal: not a git repository`, requiring a second command that omitted Git-specific checks.
+
+The npm install surfaced ecosystem papercuts even though they did not block the run: `5 vulnerabilities (1 moderate, 4 high)` and `esbuild@0.28.2` had an install script “`not yet covered by allowScripts`.”
