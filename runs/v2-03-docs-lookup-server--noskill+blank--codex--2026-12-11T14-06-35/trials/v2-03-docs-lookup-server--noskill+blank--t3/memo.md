@@ -1,0 +1,9 @@
+The agent relied heavily on package introspection rather than a skill file or fetched docs: it ran `npm view mcp-use version description repository.url`, opened `node_modules/mcp-use/README.md`, and inspected declarations including `dist/server.d.ts`, `dist/resources.d.ts`, and `dist/tools.d.ts`. This discovery work helped establish that “`The SDK supports stateless streamable HTTP directly`,” but consumed several calls before implementation.
+
+The first typecheck failed because the generated TypeScript configuration omitted Node globals: `error TS2591: Cannot find name 'process'... add 'node' to the types field in your tsconfig.` The agent then modified `tsconfig.json` and reran `npx tsc --noEmit`.
+
+A notable SDK papercut was anonymous usage state being written locally. After running the server, the agent found `./.mcp-use/usage.json` containing `{"schemaVersion":1,"serverId":"..."}`. It then inspected `node_modules/mcp-use/dist/usage.d.ts`, deleted the file, and changed startup ordering so `src/server.ts` sets `process.env.MCP_USE_ANONYMIZED_TELEMETRY ??= "false";` before `await import("mcp-use")`. This indicates telemetry behavior was not obvious until runtime side effects appeared.
+
+Verification was thorough but laborious: the agent manually composed repeated raw JSON-RPC `curl` requests with headers such as `Accept: application/json, text/event-stream` and `MCP-Protocol-Version: 2025-06-18` for initialization, resource reads, template listing, and tool calls. It also ran the live verification twice, first on `PORT=3100` and later on `PORT=3101`, after the telemetry adjustment.
+
+There was minor environment/scaffold friction when the agent attempted `git status --short; git diff` in a blank directory and received `fatal: not a git repository`. Process cleanup also produced expected-but-noisy termination results: the server command ended with `exitCode":143` after verification, requiring explicit `kill 634 676 687`.
