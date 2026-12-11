@@ -1,0 +1,9 @@
+The agent relied heavily on installed-package inspection to discover the SDK API, first reading `node_modules/mcp-use/README.md` and then grepping declarations with `rg -n "resource\\(|resources|streamable|listen\\(|http" node_modules/mcp-use/README.md node_modules/mcp-use/dist/*.d.ts`. It further inspected `resources.d.ts`, `server.d.ts`, `tools.d.ts`, and `index.d.ts`; no skill file or external docs URL appears in the transcript.
+
+The first typecheck failed despite `@types/node` being installed: `Cannot find name 'process'... add 'node' to the types field in your tsconfig.` The agent diagnosed this by running `npm ls @types/node typescript tsx` and inspecting `tsconfig.json`, then modified the config and got a clean `npx tsc --noEmit`.
+
+Lifecycle verification took a wrong turn with hand-written curl JSON-RPC: the resource read returned `curl: (22) The requested URL returned erInvalid JSONror: 400`. The agent then investigated the bundled MCP client by searching for `StreamableHTTPClientTransport` and enumerating package exports before switching to the official client transport.
+
+That client-based check also initially failed because `tsx -e` emitted CommonJS: `Top-level await is currently not supported with the "cjs" output format`. Wrapping the script in `void (async () => { ... })();` resolved it, after which the full lifecycle succeeded.
+
+The final housekeeping command unnecessarily assumed Git metadata: `npx tsc --noEmit && git status --short && git diff --stat` ended with `fatal: not a git repository`. Because the commands were chained with `&&`, this produced a failed final tool call even though the preceding typecheck completed successfully.
