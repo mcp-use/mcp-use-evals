@@ -1,0 +1,9 @@
+The decisive miss was a casing mismatch in the read tool: `src/server.ts` returns ``text: `record ${id}```, while the grader expected `Record R-1`; the agent’s own check used lowercase input and accepted `"text":"record r-1"`, so it did not catch the contract-sensitive output.
+
+API discovery was relatively manual and time-consuming. The agent inspected package internals with `sed -n '1,260p' node_modules/mcp-use/README.md`, `sed -n '1,300p' node_modules/mcp-use/dist/server.d.ts`, and searches such as `rg -n "mcp:tools/call|approval required|composeMiddleware|isError" node_modules/mcp-use/dist/*.js`. No skill file or fetched docs URL appears; although the README exposed `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`, the transcript shows local README/type inspection instead.
+
+There was avoidable TypeScript scaffold friction after `npm init` created `"type": "commonjs"`. The first typecheck failed with `ECMAScript imports and exports cannot be written in a CommonJS file`, `Cannot find name 'process'`, and `cannot use 'await' at the top level`; after changing `package.json`, a second attempt still failed with `Cannot find name 'process'` until `tsconfig.json` was modified.
+
+One exploratory command also failed because of shell quoting: `/bin/bash: -c: line 1: unexpected EOF while looking for matching \`''`. Another diagnostic command assumed a Git repository and produced `warning: Not a git repository` from `git diff`.
+
+Process management added noise: `npx tsx src/server.ts` remained running, the next start hit `Error: listen EADDRINUSE: address already in use 127.0.0.1:3000`, and the cleanup command ended with `exitCode":143`. Despite that, the direct wire checks did validate middleware and audit behavior, including `"approval required"` and `"1|read_record|allowed\n2|delete_record|denied\n3|delete_record|allowed"`.
