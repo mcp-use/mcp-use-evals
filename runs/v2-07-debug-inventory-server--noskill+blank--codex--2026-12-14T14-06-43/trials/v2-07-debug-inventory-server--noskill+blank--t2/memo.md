@@ -1,0 +1,7 @@
+The first inspection command unnecessarily failed because it chained repository checks in a non-git workspace: `fatal: not a git repository (or any of the parent directories): .git`. SDK discovery also took an avoidable failed pass before dependencies were installed: `rg: node_modules/mcp-use: IO error ... No such file or directory`; the agent then ran `npm install --ignore-scripts` and repeated the search.
+
+The agent leaned on installed package internals rather than a skill file or external docs, grepping `node_modules/mcp-use` for `class MCPServer|listen\(` and opening `node_modules/mcp-use/dist/server.d.ts`. This exposed potentially distracting listen guidance—`await server.listen(3000)`—while the repaired source retained `await server.listen();` (`src/server.ts`), relying on environment-based configuration.
+
+The actual repair was direct once the scaffold was inspected: the original source explicitly contained `// BUG: a reservation should decrease stock, not increase it.` and `// BUG: this copy is discarded after the call, so restocks are not shared.` The agent also replaced throwing paths such as `throw new Error("insufficient stock")` with textual results.
+
+Verification was thorough but somewhat repetitive: seven separate `curl` tool calls followed initialization, covering reserve, insufficient reserve, restock, three unknown-SKU cases, and listing inventory. The interrupted server process was reported as a failed tool result—`"exitCode":130` and `"status":"failed"`—even though this was intentional shutdown rather than an SDK/runtime failure.
