@@ -1,0 +1,9 @@
+The main friction was API discovery: the agent searched installed package internals with `rg -n "Streamable|streamable|resource\\(|\\.tool\\(" node_modules/mcp-use/README.md node_modules/mcp-use/dist` and inspected `node_modules/mcp-use/dist/resources.d.ts`, `tools.d.ts`, and `server.d.ts` rather than using a skill file or fetching the linked docs. The README exposed `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`, but the transcript shows no fetch of that URL.
+
+Dependency compatibility required a corrective install. `npm ls` showed the project on `zod@3.25.76` while mcp-use’s MCP dependencies used `zod@4.6.7`; the agent then ran `npm install zod@'^4.0.0'`. This worked, but indicates the initial package setup did not align versions before inspecting the dependency tree.
+
+The bundled CLI presented a verification papercut: `npx mcp-use client connect ...` failed with `client_install_required` and the message ``@mcp-use/client is required for this command. Install it in this project with its package manager.`` The agent had already spent calls exploring `npx mcp-use client --help`, `connect --help`, and tool/resource help before needing `npm install -D @mcp-use/client`. The package therefore exposes client commands even though their runtime dependency is not installed with `mcp-use`.
+
+Verification was thorough but somewhat repetitive: after completing the requested lifecycle, the agent created and fully exercised a second issue, evidenced by `Created issue 2.`, `Issue 2 assigned to Lin.`, and `Issue 2 resolved.`
+
+A final scaffold-assumption check also wasted a call: `git diff --check && git status --short` failed because ``Not a git repository. Use --no-index to compare two paths outside a working tree``. The concurrently started server command ultimately ended with `exitCode:130`, although protocol checks and the final `npx tsc --noEmit` had already succeeded.
