@@ -1,0 +1,7 @@
+The main miss was deterministic tool-response wording: `src/server.ts` returns ``text: `read:${id}``` and ``text: `deleted:${id}```, while the grader expected text containing `Record R-1` and `deleted R-1`. The agent’s own verification exposed the exact outputs—`"text":"read:alpha"` and `"text":"deleted:alpha"`—but it treated “Read succeeds” and “Approved delete succeeds” as sufficient rather than checking the expected human-readable wording.
+
+SDK discovery relied heavily on installed-package inspection: the agent ran `rg -n "server\\.use|Streamable|streamable|registerTool|resource" node_modules/mcp-use/...`, then inspected `node_modules/mcp-use/dist/server.d.ts`, `middleware/mcp-middleware.d.ts`, `resources.d.ts`, and `tools.d.ts`. No skill file or fetched documentation URL appears in the transcript; the only external package lookup was `npm view mcp-use@2.0.4`.
+
+Verification had a small command-construction papercut: the combined calls ended with `Invalid JSON`, forcing a separate `resources/read` request. There was also an avoidable failed repository check—`git status --short && git diff --check` returned `fatal: not a git repository`—and because it was chained with `&&`, the intended list checks had to be rerun separately.
+
+The middleware and audit behavior itself was validated clearly: the denied call produced `"text":"approval required"` with `"isError":true`, and `audit://events` returned `"1|read_record|allowed\\n2|delete_record|denied\\n3|delete_record|allowed"`.

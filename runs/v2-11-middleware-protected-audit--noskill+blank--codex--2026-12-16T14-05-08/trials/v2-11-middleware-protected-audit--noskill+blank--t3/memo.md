@@ -1,0 +1,7 @@
+The main miss was tool response wording: `src/server.ts` returns ``text: `record:${id}` `` and ``text: `deleted:${id}` ``, while the deterministic checks required text containing `Record R-1` and `deleted R-1`. The agent’s live verification reinforced its own colon-formatted outputs rather than testing likely contract wording: it observed `"text":"record:read-1"` and `"text":"deleted:delete-2"` and then declared, `Verification passed over /mcp`.
+
+Discovery relied heavily on installed package internals rather than a skill file or fetched documentation. The agent grepped `node_modules` with `rg -n "server\\.use|mcp:tools/call|Streamable|streamable|registerTool|resource"` and inspected `node_modules/mcp-use/dist/server.d.ts`, `middleware/mcp-middleware.d.ts`, and `config.d.ts`; this successfully exposed the typed middleware API but consumed several exploratory calls.
+
+The end-to-end test command had a quoting/payload problem: after three successful tool responses it ended with `Invalid JSON`, forcing a separate verbose `curl -v` resource-read request. The verbose retry also produced the minor warning, `Unnecessary use of -X or --request, POST is already inferred.`
+
+There was also an avoidable final repository check in a blank, non-git workspace: `git status --short` failed with `fatal: not a git repository`, and because it was chained with `&&`, the agent had to rerun `npm ls ... && npx tsc --noEmit` separately.
