@@ -1,0 +1,7 @@
+The agent quickly localized the behavioral defects from the scaffold, including thrown errors and incorrect state mutation: `if (available === undefined) throw new Error`, `inventory.set(sku, available + quantity)`, and `const localInventory = new Map(inventory)`.
+
+SDK discovery added friction because dependencies were initially absent: grepping `node_modules/mcp-use` returned `No such file or directory`, requiring `npm install`. The agent then relied on grepping the installed SDK for API shape—`rg -n "class MCPServer|listen\\(|Streamable|transport|port" node_modules/mcp-use`—rather than a skill file or fetched documentation. One follow-up inspection assumed `listen` declarations were in `dist/index.d.ts` and failed with `exitCode":1`; a broader search of `dist/*.d.ts` was needed afterward.
+
+Two avoidable verification-command failures consumed time. The combined typecheck/diff command failed because the scaffold was not a Git repository: `warning: Not a git repository. Use --no-index`. The first multi-call curl command also had shell-quoting errors: `Invalid JSON`, `Could not resolve host: application`, and `unexpected EOF while looking for matching \`''`; the corrected command then produced `Reserved 3`, `insufficient stock`, and `Restocked 4`.
+
+Despite the task explicitly mentioning `PORT`, the final source simply uses `await server.listen();`; runtime verification nevertheless showed the SDK implicitly honored `PORT=3100`, as the initialization request to `http://127.0.0.1:3100/mcp` returned `HTTP/1.1 200 OK`.
