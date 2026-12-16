@@ -1,0 +1,7 @@
+The agent had some SDK discovery friction: it first fetched npm metadata and the package README with `npm view mcp-use readme`, then inspected installed declarations using `rg -n "class MCPServer|listen\(|serve\(|Streamable" node_modules/mcp-use`, followed by `sed` on `node_modules/mcp-use/dist/server.d.ts` and `config.d.ts`. No mcp-use skill file or fetched docs page appears; the README merely surfaced the URL `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`.
+
+The first typecheck failed because Node globals were omitted from TypeScript configuration: `Cannot find name 'process' ... add 'node' to the types field in your tsconfig.` The agent described this as “`generated module settings`,” which obscured the specific missing-types issue reported by TypeScript.
+
+Process management consumed several turns. The initial combined command, `npx tsc --noEmit && PORT=3100 npx tsx src/server.ts`, left a server running; the next launch failed with `Error: listen EADDRINUSE: address already in use 127.0.0.1:3100`. Cleanup then required inspecting `ps -ef` and two separate kills: after `kill 471`, child processes `512` and `523` remained, so the agent subsequently ran `kill 512`.
+
+A final repository hygiene check was mismatched to the blank, non-git workspace: `git diff --check && git status --short` failed with `warning: Not a git repository`, adding an avoidable command failure after successful lifecycle verification.
