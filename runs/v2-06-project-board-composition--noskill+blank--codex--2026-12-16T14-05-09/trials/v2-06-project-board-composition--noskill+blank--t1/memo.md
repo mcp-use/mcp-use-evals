@@ -1,0 +1,7 @@
+The main SDK papercut was schema-version compatibility: the first typecheck failed because root `zod@3.25.76` coexisted with SDK dependencies using `zod@4.6.7`, producing `Property 'jsonSchema' is missing` and cascading `unknown` callback parameters. The agent diagnosed this with `npm ls zod`, modified `package.json`, and only then got `npm install && npx tsc --noEmit` to pass.
+
+API discovery required package inspection rather than an immediately known interface. The agent first fetched the entire npm README via `npm view mcp-use readme --json`, then grepped declarations with `rg -n "resource\\(" node_modules/mcp-use` and opened `node_modules/mcp-use/dist/resources.d.ts` plus `server.d.ts` to determine resource, template, and listen signatures. The README exposed `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`, but the transcript shows no direct docs fetch.
+
+Manual streamable-HTTP verification also hit a protocol-header surprise. The first initialize request used `Accept: application/json` and received `Not Acceptable: Client must accept both application/json and text/event-stream`; retrying with `Accept: application/json, text/event-stream` succeeded.
+
+The dependency install itself surfaced ecosystem noise before the Zod correction: npm reported `1 high severity vulnerability` and an unapproved `esbuild@0.28.2` install script. After the dependency change, npm reported `found 0 vulnerabilities`, though it repeated `install scripts not yet covered by allowScripts`.
