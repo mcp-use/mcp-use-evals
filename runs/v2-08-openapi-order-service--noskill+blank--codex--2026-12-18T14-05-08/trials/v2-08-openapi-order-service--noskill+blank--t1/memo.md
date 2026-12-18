@@ -1,0 +1,7 @@
+The main discovery friction was SDK API shape: the agent searched installed declarations and implementation with `rg -n "fromOpenAPI|Streamable|streamable|httpStream|listen\\(" node_modules/mcp-use` and then inspected `node_modules/mcp-use/dist/server.d.ts`, `openapi/types.d.ts`, and `index.d.ts`. No skill file or external docs URL was used; the run relied on grepping `node_modules`.
+
+Verification had two misleading command failures despite the successful implementation. The lifecycle server process ended with exit 130 after interruption: ``[result] {"exitCode":130,... "tools/call getOrder ERROR order ord-1001 not found"}``, and a later default-port startup likewise reported ``"exitCode":130`` even though its output said `MCP streamable HTTP endpoint is listening at http://localhost:3000/mcp`. This makes intentional shutdown look like test failure.
+
+The final validation chain also took a wrong turn by assuming a Git checkout: `git diff --check` produced `warning: Not a git repository`, causing exit 129 and preventing the chained `git status --short && npx tsc --noEmit` from running. The agent had already established the directory was blank with `total 8` and only `.`/`..`, so a repository-dependent check added avoidable noise.
+
+Installation surfaced ecosystem papercuts that did not block the run: npm reported `5 vulnerabilities (1 moderate, 4 high)` and warned that `esbuild@0.28.2` had an install script “not yet covered by allowScripts.”
