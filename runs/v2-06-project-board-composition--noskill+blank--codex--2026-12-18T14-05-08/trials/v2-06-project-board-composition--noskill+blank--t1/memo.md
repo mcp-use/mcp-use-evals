@@ -1,0 +1,9 @@
+The main time sink was SDK/API discovery rather than implementation. The agent first queried npm metadata, which returned an empty README (`"readme": ""`), then inspected the installed package directly with `sed -n '1,260p' node_modules/mcp-use/README.md`, `dist/server.d.ts`, and `dist/resources.d.ts`. It relied on the packaged README’s documentation link—`https://docs.mcp-use.com/v2/typescript/getting-started/welcome`—but did not visibly fetch that URL.
+
+Verification required further node_modules archaeology for the MCP client: it searched for `"class StreamableHTTPClientTransport|class Client"`, inspected package exports with `console.log(require('./node_modules/@modelcontextprotocol/client/package.json').exports)`, and grepped `"listTools\\(|callTool\\(|readResource\\("`. This suggests the client-side lifecycle-check API was not immediately discoverable from a straightforward example.
+
+There was some dependency churn around Zod: `npm list` showed the project on `zod@3.25.76` while mcp-use dependencies used `zod@4.6.7`, followed by another `npm install` that `"removed 4 packages, changed 1 package"`. The transcript does not expose the package edits, so the exact reason is unclear, but the extra install indicates adjustment after inspecting the dependency tree.
+
+The completed lifecycle check was strong and explicit, returning `"Open issues: 0"`, `"Created issue 1."`, `"Issue 1 assigned to Ada."`, `"Issue 1 resolved."`, and both missing cases as `"Issue 999 not found."`. A harmless shutdown was nevertheless surfaced as a failed tool result with `"exitCode":143`, which is noisy despite the server log showing all MCP operations succeeded.
+
+The final cleanup also fought the blank scaffold: running `git diff --check` produced `"warning: Not a git repository"` plus a long usage dump. This did not affect correctness, but it added avoidable noise after the successful final `npx tsc --noEmit`.
