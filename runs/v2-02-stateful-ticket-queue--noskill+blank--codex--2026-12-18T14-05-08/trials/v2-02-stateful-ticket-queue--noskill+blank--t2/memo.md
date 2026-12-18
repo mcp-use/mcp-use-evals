@@ -1,0 +1,7 @@
+The main wrong turn was installing `zod@3` (`npm install mcp-use@2.13.4 zod@3`), which failed typechecking because the SDK expected JSON-schema-capable Standard Schema support: `Property 'jsonSchema' is missing`. The agent diagnosed this and switched to `npm install zod@4`, after which the final `npx tsc --noEmit` completed successfully.
+
+API discovery required inspecting the installed package rather than relying on a skill or fetched docs: the agent opened `node_modules/mcp-use/README.md`, then examined `node_modules/mcp-use/dist/index.d.ts`, `node_modules/mcp-use/dist/server.d.ts`, and searched for `listen(` with `rg`. This suggests some friction around determining the current tool-registration and HTTP-listening API shape.
+
+A minor blank-scaffold papercut occurred when the agent ran `git diff --check && git status --short`; the command failed because `Not a git repository`, despite typechecking earlier in the chained command having succeeded. The install also surfaced dependency hygiene noise: `5 vulnerabilities (1 high, 4 critical)` initially and `4 critical severity vulnerabilities` after upgrading Zod.
+
+The eventual implementation and manual lifecycle checks were otherwise direct: discovery returned the four schemas, and the transcript showed `Ticket 1 claimed` twice, unknown-id responses of `Ticket 999 not found`, and the final state `Open tickets (1): Reset password`.
