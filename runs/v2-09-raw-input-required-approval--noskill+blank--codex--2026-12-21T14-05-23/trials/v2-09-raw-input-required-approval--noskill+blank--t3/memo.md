@@ -1,0 +1,11 @@
+The agent had to discover the API shape by inspecting installed declarations rather than relying on task-local guidance, using `rg -n -i "inputRequired|inputResponse|acceptedContent|streamable|listen"` and reading `node_modules/mcp-use/dist/*.d.ts`; it also queried the npm README via `npm view mcp-use@2.0.4 readme --json`.
+
+The first implementation used an incompatible Zod version: typechecking reported that `Property 'jsonSchema' is missing`, after which the agent changed dependencies and concluded, `Typechecking now passes with Zod 4, which provides the JSON-schema contract required by this mcp-use release.` This is a notable dependency/API compatibility papercut because the task only said “typed Zod schemas.”
+
+Wire-level verification took a wrong turn because the initialization negotiated an older protocol—`"protocolVersion":"2025-11-25"`—and the subsequent call failed with `Cannot request input 'deployment-approval' ... the client on this 2025-era connection did not declare the required capability`. The agent then abandoned end-to-end retry verification in favor of direct handler tests, whose output was `Verified approved-with-note and declined terminal flows.`
+
+Zod’s generated elicitation schema also surprised the hand-written assertion by adding `'$schema': 'https://json-schema.org/draft/2020-12/schema'`, causing an initial `AssertionError [ERR_ASSERTION]`; the expected fixture then had to be updated.
+
+Verification scripting introduced unrelated friction: `git diff --check` failed because `warning: Not a git repository`, despite the functional test already passing. Later, including tests in TypeScript checking exposed several narrowing issues, including `Property 'resultType' does not exist`, `'declined.content' is of type 'unknown'`, and `'initial.inputRequests' is possibly 'undefined'`, requiring multiple test edits before the final successful `npx tsc --noEmit && npm test`.
+
+The manually started server also remained alive until explicit cleanup, as shown by `pgrep` returning `508 npm exec tsx src/server.ts` and `521 node node_modules/.bin/tsx src/server.ts`, followed by `kill 508 521`.
