@@ -1,0 +1,9 @@
+The main miss was tool response wording: `index.ts` returns ``text: `record:${id}` `` and ``text: `deleted:${id}` ``, while the grader expected text containing `Record R-1` and `deleted R-1`. The agent’s own live checks reinforced the mistake because it tested lowercase `r-1` and accepted `record:r-1` / `deleted:r-1`, then concluded, `The live endpoint now returns the expected read result`; it did not compare responses against the grader’s expected human-readable format.
+
+API discovery relied heavily on installed-package inspection rather than external docs or a skill file: it ran `rg -n "class MCPServer|new MCPServer|mcp:tools/call|streamable|HTTP" node_modules/mcp-use` and inspected `node_modules/mcp-use/README.md`, `dist/server.d.ts`, `dist/resources.d.ts`, and `dist/tools.d.ts`. No mcp-use skill file or fetched docs URL appears in the transcript.
+
+There was avoidable module-configuration friction from the initial npm scaffold. `package.json` started with `"type": "commonjs"`, causing `TS1470: The 'import.meta' meta-property is not allowed in files which will build into CommonJS output` and `TS1309: ... cannot use 'await' at the top level`; the agent then modified `package.json` and `tsconfig.json` before typechecking succeeded.
+
+Dependency pinning also required a corrective pass: the first resulting manifest showed `"mcp-use": "^2.0.4"`, despite the requested exact version, so the agent later ran `npm install --save-exact mcp-use@2.0.4` and confirmed `"2.0.4"`.
+
+Final cleanup consumed extra turns: `git diff --check` failed with `warning: Not a git repository`, and stopping the test server required multiple checks and kills, including `kill 515`, `kill 528`, and `ps -o pid,ppid,stat,args -p 528,539`.
