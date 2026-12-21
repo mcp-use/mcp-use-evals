@@ -1,0 +1,9 @@
+The agent had discovery friction around the SDK API: it first queried npm with `npm view mcp-use readme --json`, then searched the installed package using `rg -n "resource\\(|resourceTemplate|Streamable|listen\\(|http" node_modules/mcp-use/dist node_modules/mcp-use/README.md`, and finally inspected declarations including `node_modules/mcp-use/dist/server.d.ts`. The README pointed to `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`, but the transcript shows package inspection rather than fetching that documentation URL.
+
+The first typecheck failed despite `@types/node` being installed: `error TS2591: Cannot find name 'process'` followed by `@types/node@26.6.12`. The agent had to modify `tsconfig.json`; this suggests a TypeScript configuration papercut rather than a missing dependency.
+
+Process lifecycle handling consumed extra effort. After starting with `(npx tsx src/server.ts ... & echo $!)`, killing the returned PID still left the service alive: `server still reachable`. Inspection showed a three-process chain—`npm exec tsx src/server.ts`, `node node_modules/.bin/tsx src/server.ts`, and the actual Node process—so the wrapper PID was not enough to stop it. A later background restart then produced repeated `curl: (7) Failed to connect to 127.0.0.1 port 3000`, requiring another foreground launch before verification succeeded.
+
+The SDK also created a local telemetry artifact that the agent explicitly removed: `fileChange({"event":"delete","path":".mcp-use/usage.json"})`. The final source works around initialization ordering by setting `process.env.MCP_USE_ANONYMIZED_TELEMETRY = "false";` before `await import("mcp-use")` in `src/server.ts`, which is an API surprise for an otherwise fully local server.
+
+Dependency installation surfaced security and tooling noise: npm reported `5 vulnerabilities (1 high, 4 critical)` and warned that `esbuild@0.28.2` had an install script “not yet covered by allowScripts.”
