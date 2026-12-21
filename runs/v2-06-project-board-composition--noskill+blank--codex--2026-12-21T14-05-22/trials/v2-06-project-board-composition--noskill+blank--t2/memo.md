@@ -1,0 +1,9 @@
+API discovery required external/package inspection rather than proceeding directly: the agent fetched `npm view mcp-use readme --json`, then grepped declarations with `rg -n "resource\\(|streamable|listen\\(|serve\\(" node_modules/mcp-use` and opened `node_modules/mcp-use/dist/resources.d.ts` to determine resource and transport shapes.
+
+The first typecheck failed because Node typings were omitted: `error TS2580: Cannot find name 'process'. Do you need to install type definitions for node?`, requiring another package edit and install.
+
+End-to-end verification hit substantial CLI dependency/version friction. Although `npx mcp-use client --help` advertised client commands, the first connection failed with `@mcp-use/client is required for this command. Install it in this project with its package manager.` The agent then guessed a matching version, but installation failed: `No matching version found for @mcp-use/client@^2.14.0.` It had to query `npm view @mcp-use/client version`, discover `2.6.0`, edit dependencies again, and reinstall. This is a notable version-alignment surprise because the installed server package reported `"version": "2.14.0"` while the available client was `2.6.0`.
+
+There was also minor command-discovery churn: `npx mcp-use client verify --help` was interpreted as a saved-server invocation, producing `Unknown saved server: verify. Run \`mcp-use client connect verify <url>\`.`
+
+Cleanup required two attempts because killing the npm wrapper left child processes alive: after `kill 560`, the transcript still showed `node node_modules/.bin/tsx src/server.ts` and its Node child; only `kill 573` yielded `Verification server stopped`. A final hygiene command also failed because the blank workspace was not a Git repository: `warning: Not a git repository.`
