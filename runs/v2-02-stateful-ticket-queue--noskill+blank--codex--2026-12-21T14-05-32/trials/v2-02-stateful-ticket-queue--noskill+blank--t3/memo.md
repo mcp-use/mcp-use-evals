@@ -1,0 +1,7 @@
+The agent spent several calls discovering the SDK API rather than relying on a skill: it fetched npm metadata/readme with `npm view mcp-use readme`, then inspected installed declarations via `sed -n '1,360p' node_modules/mcp-use/dist/server.d.ts` and searched for `listen(`. This successfully exposed the transport behavior, including `listen(port?: number | undefined, options?: ListenOptions)`.
+
+The first typecheck failed because the generated TypeScript configuration did not include Node globals: `error TS2591: Cannot find name 'process'` and `add 'node' to the types field in your tsconfig`. This was mildly avoidable because `@types/node@26.6.12` was already installed; the agent then modified `tsconfig.json` and reran the check.
+
+The npm scaffold also briefly produced conflicting module declarations in `package.json`: the inspection output contains both `"type": "module"` and a later `"type": "commonjs"`. The agent needed another `fileChange` to correct that scaffold artifact.
+
+Verification was thorough and directly exercised raw streamable HTTP using `curl` with `Accept: application/json, text/event-stream`; the lifecycle output confirmed repeated claims and missing-ID behavior with `"Ticket 1 claimed."` twice and `"Ticket 999 not found."`. Process cleanup was somewhat awkward: `kill 488` left child processes `529 node node_modules/.bin/tsx src/server.ts` and `540 /usr/local/bin/node ... src/server.ts`, requiring a second kill. A final hygiene check also assumed Git despite the blank workspace, producing `warning: Not a git repository.`

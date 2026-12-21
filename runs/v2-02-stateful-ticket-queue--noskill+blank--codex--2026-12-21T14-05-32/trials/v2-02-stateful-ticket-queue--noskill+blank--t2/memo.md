@@ -1,0 +1,7 @@
+The agent had to discover the SDK API from package metadata and installed declarations rather than an existing scaffold: it ran `npm view mcp-use version description homepage repository.url && npm view mcp-use readme --json`, then searched `rg -n "class MCPServer|run\(|listen\(|streamable" node_modules/mcp-use`. It further inspected `node_modules/mcp-use/dist/server.d.ts`, `tools.d.ts`, and `config.d.ts` to determine `MCPServer.listen`, tool registration, callback typing, and transport behavior.
+
+The first typecheck failed because the initial setup omitted Node typings: `error TS2580: Cannot find name 'process'. Do you need to install type definitions for node?`. The agent recovered by running `npm install --save-dev @types/node && npx tsc --noEmit`.
+
+The first lifecycle harness failed due to its own SSE parsing rather than the server: it searched with `body.split("\\n").find((line) => line.startsWith("data: "))`, then threw despite receiving `data: {"result":{"content":[{"type":"text","text":"Ticket 1 created."}]}`. It restarted the server and replaced that logic with `body.match(/data: (.+)/)?.[1]`, after which the complete lifecycle succeeded. The interrupted server processes also produced `exitCode":130`, although the request logs showed successful calls such as `tools/call create_ticket /mcp 200`.
+
+Dependency installation surfaced ecosystem noise that did not block the run: npm reported `4 critical severity vulnerabilities` and warned that `esbuild@0.28.2` had `install scripts not yet covered by allowScripts`.
