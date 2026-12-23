@@ -1,0 +1,9 @@
+The decisive miss was the read response’s capitalization: `src/server.ts` returns ``text: `record ${id}```, and the agent’s own verification only confirmed `"text":"record r-1"`. It therefore never caught the grader’s expected `"Record R-1"`; its final statement that “`read_record` allowed” checked authorization/success, not the exact response contract.
+
+API discovery relied heavily on installed package internals rather than a skill or fetched docs: the agent ran `rg -n "server\\.use|...|tools/call|...resource" node_modules/mcp-use` and inspected `node_modules/mcp-use/dist/server.d.ts`, middleware/resource/tool declarations, and `node_modules/mcp-use/README.md`. This worked, but consumed several exploratory commands before implementation.
+
+There was minor TypeScript configuration friction after implementation: `npx tsc --noEmit` failed with `Cannot find name 'process'` despite `@types/node` being installed, and the agent then modified `tsconfig.json` to include Node types.
+
+Verification/process management was also somewhat messy. The combined command `npx tsc --noEmit && PORT=3100 npx tsx src/server.ts` remained running, after which another background launch was attempted; `ps` showed three related processes: `npm exec tsx src/server.ts`, `node node_modules/.bin/tsx src/server.ts`, and the loader process. Cleanup was delayed because `git diff --check` failed with `Not a git repository`, preventing the chained `kill` from running; a later `ps` confirmed the processes still existed before a separate `kill` command removed them.
+
+Dependency pinning needed a late correction: the initial `package.json` showed `"mcp-use": "^2.0.4"`, while the final lock verification showed `"mcp-use": "2.0.4"`.
