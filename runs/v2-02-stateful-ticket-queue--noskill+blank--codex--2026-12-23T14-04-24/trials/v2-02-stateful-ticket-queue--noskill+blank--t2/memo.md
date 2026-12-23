@@ -1,0 +1,7 @@
+The decisive contract miss was over-validating IDs: `src/server.ts` defines `.regex(/^\d+$/, "id must be a positive integer string")`, so `"ghost"` never reaches the handler’s `Ticket ${id} not found.` branch. The agent verified unknown IDs only with numeric `"999"`—the lifecycle output showed `"Ticket 999 not found."`—which failed to expose the grader’s `"ghost"` case and its `"Input validation error: ... id must be a positive integer string"` response.
+
+SDK discovery required inspecting the installed package rather than relying on prior knowledge: the agent ran `rg -n "streamable|http|MCPServer|createMcpServer|tool\\(" node_modules/mcp-use` and read `node_modules/mcp-use/README.md` plus `dist/server.d.ts`, `dist/tools.d.ts`, and `dist/config.d.ts`. It also grepped the protocol client package for `"StreamableHTTPClientTransport|class Client"` before ultimately using raw `curl` calls.
+
+Dependency compatibility caused a failed first typecheck. After installing `zod@3.25.76`, TypeScript reported that the schema was not assignable to `StandardSchemaWithJSON` because `"Property 'jsonSchema' is missing"`. The agent then modified `package.json` and reinstalled before typechecking successfully, indicating an SDK/Zod-version papercut.
+
+Verification had minor avoidable friction: `git status --short` failed with `"fatal: not a git repository"`, and the long-running server command ended with `exitCode:130` after otherwise serving successfully (`"Support ticket MCP server listening at http://localhost:3100/mcp"`).
