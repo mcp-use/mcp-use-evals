@@ -1,0 +1,9 @@
+The agent had to discover the SDK API shape by inspecting installed declarations rather than using a skill or fetched docs: it ran `rg -n "fromOpenAPI|StreamableHTTP|streamable" node_modules/mcp-use` and opened `node_modules/mcp-use/dist/openapi/types.d.ts` and `dist/server.d.ts`. This inspection surfaced the non-obvious generated-tool body shape, summarized as `request bodies under a \`body\` argument`, which was later confirmed by the listed schema’s `"required":["body"]`.
+
+TypeScript narrowing caused two repair cycles. The first check failed with `Property 'sku' does not exist on type 'object'` and `Property 'quantity' does not exist on type 'object'`; after a modification, it still failed with `Type 'unknown' is not assignable to type 'number'` before the next edit passed.
+
+The agent duplicated lifecycle verification: it first exercised initialization, listing, and all four calls manually with several `curl` commands, then created `src/verify.ts` and ran `npm run verify`. The manual run’s long-lived server eventually appeared as a failed tool result, `exitCode":130`, despite having completed the successful calls, adding some process-management noise.
+
+The blank-directory scaffold created a module-format mismatch that needed replacement: `npm init -y` initially emitted `"type": "commonjs"`, while the final package inspection showed `"type": "module"`.
+
+Repository assumptions also caused a wasted command: `git status --short && git diff --check` failed with `fatal: not a git repository`. Finally, running the SDK created workspace telemetry state at `.mcp-use/usage.json` containing `"serverId"`, and the agent deleted it twice after subsequent verification recreated it; this is a small SDK side-effect/papercut for clean generated projects.
