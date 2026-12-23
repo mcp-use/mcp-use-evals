@@ -1,0 +1,7 @@
+The agent had discovery friction because the registry README fetch produced no usable content: after `npm view mcp-use readme --json`, the result was empty, so it installed the package and inspected local SDK files via `find node_modules/mcp-use...`, `sed ... node_modules/mcp-use/README.md`, and declarations including `dist/server.d.ts`, `dist/resources.d.ts`, and `dist/tools.d.ts`. No skill file or external docs URL was used; the transcript begins with `find .. -name AGENTS.md -print` returning nothing.
+
+The first typecheck failed because Node globals were not enabled despite `@types/node` already being installed: `error TS2591: Cannot find name 'process'... add 'node' to the types field in your tsconfig.` The agent then modified `tsconfig.json` and reran `npx tsc --noEmit` successfully.
+
+There was minor wasted verification effort from assuming a Git checkout: `git status --short && git diff --check` failed with `fatal: not a git repository`. It recovered by running `npx tsc --noEmit` separately.
+
+The live server process was reported as a failed tool invocation only because it was interrupted after verification: the result showed `exitCode":130` alongside successful request logs such as `tools/call create_issue /mcp 200` and `resources/read issue://404 /mcp 200`. This is a tooling papercut rather than an implementation problem, but it added a visually misleading failure near the end of an otherwise successful run.
