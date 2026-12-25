@@ -1,0 +1,7 @@
+The main wrong turn was a TypeScript configuration miss: despite installing `@types/node`, the first `npx tsc --noEmit` failed with `Cannot find name 'process'` and explicitly advised adding `'node' to the types field in your tsconfig`; the agent then modified both `src/server.ts` and `tsconfig.json` before typechecking successfully.
+
+API discovery relied on the installed package rather than a skill or fetched docs: the agent searched `node_modules/mcp-use` with `rg -n "Streamable|streamable|MCPServer|tool\\("`, read `node_modules/mcp-use/README.md`, and inspected `node_modules/mcp-use/dist/server.d.ts` and `node_modules/mcp-use/dist/tools.d.ts`. This worked, but required several exploratory commands before implementation. The README quickstart did provide the core shape, including `import { MCPServer } from "mcp-use"` and `server.tool(...)`.
+
+Dependency installation surfaced ecosystem papercuts: npm reported `4 critical severity vulnerabilities` and warned that `esbuild@0.28.2` had an install script “`not yet covered by allowScripts`,” although neither blocked the run.
+
+Manual lifecycle verification was thorough but verbose, using repeated raw `curl` JSON-RPC requests with both `Content-Type: application/json` and `Accept: application/json, text/event-stream`. The server process was ultimately interrupted, so the tool recorded `exitCode":130` and `"status":"failed"` even though its log showed successful calls such as `tools/call create_ticket /mcp 200`; this is a tooling/reporting papercut rather than an implementation failure.
