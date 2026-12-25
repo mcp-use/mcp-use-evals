@@ -1,0 +1,9 @@
+The main miss was semantic output wording: `src/server.ts` returns ``text: `record:${id}` `` and ``text: `deleted:${id}` ``, while the grader expected text containing `Record R-1` and `deleted R-1`. The agent’s own verification never asserted either payload; `tests/verify.ts` merely does `await client.callTool(...)`, so its claim that “Verification is clean” did not cover the contract that failed.
+
+SDK discovery required substantial node_modules inspection: the agent searched `node_modules/mcp-use/dist/server.d.ts`, `middleware/mcp-middleware.d.ts`, `resources.d.ts`, and `tools.d.ts`, using commands such as `rg -n 'streamable|mcp:tools/call|server\\.use...' node_modules/mcp-use`. It similarly had to grep the MCP client package for `StreamableHTTPClientTransport` after the initial import failed with `Cannot find module '@modelcontextprotocol/client/streamableHttp.js'`.
+
+There was avoidable module-configuration churn. The first typecheck reported ``'import.meta' meta-property is not allowed in files which will build into CommonJS output`` and top-level-await errors, and the inspected `package.json` contained both `"type": "module"` and a later `"type": "commonjs"`. The verification scaffold also initially referenced Bun, producing `Cannot find name 'Bun'`.
+
+The denied-call test initially assumed rejection via an exception: `await client.callTool(...)` followed only by a `catch`. That failed as `unapproved delete was not rejected with approval required`; the agent later recognized the SDK surfaced an `isError` result, stating “the unapproved call returns an `isError` result containing `approval required`.”
+
+Process cleanup also cost an iteration: a successful audit print was followed by exit 143 and `Terminated`, prompting another edit before `npm test` exited cleanly.

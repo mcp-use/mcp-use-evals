@@ -1,0 +1,9 @@
+The main miss was a case-sensitive response mismatch: `src/server.ts` returns ``text: `record ${id}```, while the deterministic check expected `Record R-1`. The agent’s own verification reinforced the wrong casing because it called with lowercase `"id":"r-1"` and accepted the response `"text":"record r-1"` without testing the prompt/grader-style `R-1`.
+
+API discovery required inspecting the npm tarball rather than using a skill or docs URL: the agent ran `npm pack mcp-use@2.0.4`, listed its contents, and extracted declarations such as `package/dist/middleware/mcp-middleware.d.ts`. This worked, but one combined inspection command exited unsuccessfully (`"exitCode":1`), suggesting some friction locating the relevant API shape.
+
+The initial scaffold fought ESM and Node typing. The first typecheck failed with `Cannot find name 'process'` and `The current file is a CommonJS module and cannot use 'await' at the top level`; the agent then changed `package.json` from `"type": "commonjs"` to `"type": "module"` and adjusted TypeScript configuration.
+
+Process management also cost time. Running `npx tsc --noEmit && PORT=3100 npx tsx src/server.ts` left a server alive, so the next start failed with `EADDRINUSE`. Cleanup was awkward because `/bin/bash: line 1: fuser: command not found`, and killing PID 496 left child processes `537` and `548` running; the endpoint still returned `204` until those children were killed explicitly.
+
+The SDK also created `.mcp-use/usage.json` during execution (`{"schemaVersion":1,"serverId":...}`), which the agent manually deleted. Despite these papercuts, middleware rejection, approved deletion, and audit ordering were exercised successfully, including `"approval required"` and `"1|read_record|allowed\n2|delete_record|denied\n3|delete_record|allowed"`.
