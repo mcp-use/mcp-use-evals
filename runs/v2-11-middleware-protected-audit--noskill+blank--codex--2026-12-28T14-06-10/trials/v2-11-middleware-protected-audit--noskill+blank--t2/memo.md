@@ -1,0 +1,7 @@
+The substantive miss was the read-tool response casing: `src/server.ts` returns ``text: `record ${id}```, while the deterministic check expected `Record R-1`; the agent’s own verification used `"id":"record-1"` and observed `"text":"record record-1"`, so it validated behavior without checking the grader-sensitive output form.
+
+The agent relied heavily on installed package declarations rather than a skill file or fetched docs, searching `node_modules/mcp-use` for `"streamable|mcp:tools/call|server\\.use|resource\\("` and then reading `node_modules/mcp-use/dist/server.d.ts`, `tools.d.ts`, `resources.d.ts`, and `middleware/mcp-middleware.d.ts`. It also spent two searches looking for `CallToolRequestSchema|CallToolRequest`; the first returned no output, and the broader search only found ext-app declarations such as `node_modules/mcp-use/node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts`.
+
+Live verification had a small command-construction papercut: the combined read/delete/resource curl command successfully exercised all three tools but ended with `Invalid JSON`, requiring a separate `curl -v` resource-read retry. Despite that retry, the protocol checks did establish the intended audit text: `"1|read_record|allowed\n2|delete_record|denied\n3|delete_record|allowed"`.
+
+There was also an avoidable final environment check failure: `git status --short && npx tsc --noEmit` stopped at `fatal: not a git repository`, after which the agent reran `npx tsc --noEmit` separately and it passed.
