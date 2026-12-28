@@ -1,0 +1,7 @@
+The main wrong turn was a package configuration edit that left duplicate module declarations—`"type": "module"` and later `"type": "commonjs"`—which caused `TS1309: The current file is a CommonJS module and cannot use 'await' at the top level.` The agent inspected `package.json`, removed the conflicting setting, and the next `npx tsc --noEmit` completed successfully.
+
+With no skill file or scaffold content available—the initial scan returned only `"."`—the agent relied heavily on installed-package discovery. It queried npm using `npm view mcp-use version description repository.url && npm view mcp-use readme --json`, then inspected `node_modules/mcp-use/README.md`, `package.json`, and declaration files. API shape and transport behavior were found by grepping for `"listen\\(|streamable|Streamable|HTTP|serve"` and reading `node_modules/mcp-use/dist/config.d.ts`, `server.d.ts`, and `tools.d.ts`. One discovery command itself was noisy/faulty: it exited `2` while trying to read `node_modules/mcp-use/dist/index-node.d.ts`, suggesting some friction navigating the package’s declarations.
+
+Installation also surfaced ecosystem papercuts: npm reported `"4 critical severity vulnerabilities"` and warned that `esbuild@0.28.2` had `"install scripts not yet covered by allowScripts"`. These did not block the run.
+
+The final manual verification was thorough: initialization returned `"serverInfo":{"name":"addition-server","version":"1.0.0"}`, `tools/call` returned `"text":"42"` and `"structuredContent":{"sum":42}`, and `tools/list` exposed only `"name":"add"`.
