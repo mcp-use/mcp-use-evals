@@ -1,0 +1,7 @@
+The agent had SDK-discovery friction: `npm view mcp-use version readme --json` returned `"readme": ""`, so it inspected the installed package directly with `sed ... node_modules/mcp-use/README.md`, `server.d.ts`, `tools.d.ts`, and `config.d.ts`. The decisive API shape came from `node_modules/mcp-use/dist/server.d.ts`, including `listen(port?: number...)` and the note `"Serve over HTTP on Node"`.
+
+TypeScript setup needed one repair despite `@types/node` already being installed: the first `npx tsc --noEmit` failed with `Cannot find name 'process'... add 'node' to the types field in your tsconfig`, after which the agent modified `tsconfig.json` and typechecking passed.
+
+Manual protocol verification also hit a streamable-HTTP papercut. A plain JSON `curl` failed with `"Not Acceptable: Client must accept both application/json and text/event-stream"`; adding `Accept: application/json, text/event-stream` made the same request succeed. The successful response was SSE-framed as `event: message` / `data: {...}`, requiring the lifecycle script to extract the `data:` line before parsing.
+
+The final cleanup check wasted a little effort because the blank workspace was not a Git repository: `git diff --check` produced `"warning: Not a git repository"` followed by the full usage text.
