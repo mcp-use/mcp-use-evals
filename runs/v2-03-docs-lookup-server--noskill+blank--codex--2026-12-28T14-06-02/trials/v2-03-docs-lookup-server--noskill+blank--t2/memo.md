@@ -1,0 +1,9 @@
+The agent relied heavily on package-local discovery rather than a skill file: it read `node_modules/mcp-use/README.md`, searched declarations with `rg -n "listen\(|Streamable|resource\(|resourceTemplate|start\(|http"`, and inspected `node_modules/mcp-use/dist/server.d.ts`, `resources.d.ts`, `tools.d.ts`, and `config.d.ts`. This worked, but the repeated declaration-file inspection indicates API-shape discovery friction.
+
+The first typecheck failed because the generated configuration did not expose Node globals and still treated the entry as CommonJS: `Cannot find name 'process'` and `The current file is a CommonJS module and cannot use 'await' at the top level.` The agent then changed `package.json` to `"type": "module"` and adjusted `tsconfig.json`; only afterward did `npx tsc --noEmit` pass. This was avoidable scaffold/config churn because `@types/node@26.6.12` was already installed, as shown by `npm ls @types/node typescript`.
+
+Protocol verification also hit an HTTP transport papercut. The first initialization used `Accept: application/json` and received `Not Acceptable: Client must accept both application/json and text/event-stream`; retrying with `Accept: application/json, text/event-stream` succeeded. The server log repeated the opaque-looking status combination `initialize ... 406 ... ERROR Not Acceptable`.
+
+Dependency installation emitted unresolved ecosystem warnings: `4 critical severity vulnerabilities` and `esbuild@0.28.2 (postinstall: node install.js)` was “`not yet covered by allowScripts`.” These did not block the successful run but added noise.
+
+The final cleanup check also took a needless wrong turn by assuming Git metadata: `fatal: not a git repository (or any of the parent directories): .git`; the agent then switched to `find . -maxdepth 2`.
