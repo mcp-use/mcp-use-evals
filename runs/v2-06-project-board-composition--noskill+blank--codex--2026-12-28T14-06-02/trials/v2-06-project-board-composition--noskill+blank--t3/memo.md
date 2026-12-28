@@ -1,0 +1,9 @@
+The agent relied heavily on installed-package inspection rather than a skill or fetched docs, running `sed -n '1,480p' node_modules/mcp-use/dist/server.d.ts`, `sed -n '1,360p' node_modules/mcp-use/dist/resources.d.ts`, and grepping for `"resource\\(|Streamable|streamable|node-http|listen"` to discover the API shape.
+
+The first typecheck failed because Node globals were omitted from TypeScript configuration: `Cannot find name 'process'` and `add 'node' to the types field in your tsconfig`. This was corrected by modifying `tsconfig.json`, after which the agent stated, `Typechecking now passes.`
+
+Process management caused avoidable churn. A combined command, `npx tsc --noEmit && PORT=3100 npx tsx src/server.ts`, left the server running; a second launch then failed with `Error: listen EADDRINUSE: address already in use 127.0.0.1:3100`. Killing only PID 492 did not terminate its descendants, as the later process listing still showed `node node_modules/.bin/tsx src/server.ts` and the loaded `src/server.ts` process. The same background-command pattern was repeated on port 3101, followed by another result with `exitCode":143`.
+
+The SDK produced an unexpected local telemetry identity file, contradicting the in-memory/no-files intent until the agent investigated it. The file listing showed `./.mcp-use/usage.json`, containing `{"schemaVersion":1,"serverId":"fd92c7e3-6022-4de2-af54-1a9c00e47141"}`. The agent then grepped SDK internals for `isUsageDisabled`, deleted the file, and added `process.env.MCP_USE_ANONYMIZED_TELEMETRY ??= "false";` in `src/server.ts`. This is a notable SDK papercut because telemetry persistence occurred by default during an otherwise fileless server run.
+
+A generic repository hygiene check also wasted a turn in the blank scaffold: `git diff --check` failed with `warning: Not a git repository. Use --no-index to compare two paths outside a working tree`.
