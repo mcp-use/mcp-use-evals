@@ -1,0 +1,9 @@
+The agent relied heavily on installed package internals rather than external docs or a skill file, grepping declarations and README content with `rg -n "fromOpenAPI|streamable|Streamable|HTTP" node_modules/mcp-use` and inspecting `node_modules/mcp-use/dist/server.d.ts` plus `openapi/types.d.ts`. It repeated this discovery process for lifecycle verification by searching `@modelcontextprotocol/client` for `"StreamableHTTP|Client"`, then reading `index.d.mts` to find `Client`, `listTools`, and `callTool`; this suggests the client verification path was not immediately discoverable.
+
+The first typecheck failed because Node globals were omitted from the TypeScript configuration despite `@types/node` already being installed: `Cannot find name 'node:http'` and `Try npm i --save-dev @types/node and then add 'node' to the types field in your tsconfig.` The agent corrected `tsconfig.json` and the next `npx tsc --noEmit` passed.
+
+Process startup verification took a wrong turn. The initial background command returned PID `496`, but the subsequent check produced an empty log and failed: `cat /tmp/order-mcp.log; ps -p 496` followed by `exitCode":1,"output":""`. The agent then switched to a foreground `PORT=3100 npx tsx src/server.ts`, after which `curl` confirmed `HTTP/1.1 204 No Content` at `/mcp`.
+
+Dependency pinning required a cleanup pass. The initial command was `npm install mcp-use@2.0.4`, while exact pinning was only explicitly enforced later with `npm install --save-exact mcp-use@2.0.4`; final confirmation showed `package.json:16:    "mcp-use": "2.0.4"`.
+
+A generic repository check also created noise because the blank workspace was not a Git repository: `warning: Not a git repository. Use --no-index to compare two paths outside a working tree`, followed by the full `git diff` usage text.
