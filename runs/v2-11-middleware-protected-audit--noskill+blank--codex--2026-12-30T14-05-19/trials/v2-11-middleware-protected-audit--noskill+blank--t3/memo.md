@@ -1,0 +1,9 @@
+The decisive miss was a case-sensitive tool result: `src/server.ts` returns ``text: `Deleted record ${id}```, while the deterministic check required a substring `deleted R-1`. The agent’s own live verification showed `"text":"Deleted record alpha"`, but it accepted that result and concluded “Verified,” so the mismatch survived.
+
+API discovery relied heavily on installed declarations rather than external docs: it searched `node_modules/mcp-use/dist/server.d.ts` for `"mcp:tools/call|streamable|registerTool|resource\\("` and then inspected `middleware/mcp-middleware.d.ts`, `resources.d.ts`, and `tools.d.ts`. This worked, but indicates discoverability friction in the blank/no-skill setup.
+
+The initial scaffold configuration caused two typecheck iterations. The first failed with `Cannot find name 'process'` and `The current file is a CommonJS module and cannot use 'await' at the top level`; after changing `package.json`, the next still failed with `Cannot find name 'process'` until `tsconfig.json` was updated with `"types": ["node"]`.
+
+Wire verification also lost time to shell quoting. A combined curl command successfully exercised the tools but ended with `Invalid JSON`; the subsequent resource curl returned `HTTP/1.1 400 Bad Request` and `Invalid JSON`. The agent then switched to `node --input-type=module` with `JSON.stringify(...)`, which successfully read the audit resource.
+
+There was also an avoidable repository-assumption detour: `git diff --check && git status --short` failed because `Not a git repository`. Finally, starting the SDK generated `./.mcp-use/usage.json`, which the agent explicitly deleted and then removed the directory with `rmdir .mcp-use`, a small scaffold/runtime artifact papercut.
