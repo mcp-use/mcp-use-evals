@@ -1,0 +1,7 @@
+The agent had SDK discovery friction: it first queried npm with `npm view mcp-use readme`, then inspected installed declarations using `rg -n "serve|listen|Streamable|HTTP|MCPServer" node_modules/mcp-use/dist` and `sed` on `node_modules/mcp-use/dist/server.d.ts` to determine the `MCPServer.listen()` API. No skill file or fetched docs URL was used; the concrete API shape came from `node_modules`.
+
+The first typecheck failed because Node globals were omitted from TypeScript configuration: `error TS2591: Cannot find name 'process'` and `add 'node' to the types field in your tsconfig`. The agent then modified `tsconfig.json`, after which `npx tsc --noEmit` passed.
+
+The generated `package.json` briefly contained contradictory duplicate module declarations—`"type": "module"` followed later by `"type": "commonjs"`—as shown in the final inspection output. This required another edit and an explicit assertion: `if (packageJson.type !== "module") process.exit(1)`. This looks like friction from modifying the `npm init` scaffold rather than replacing its existing field cleanly.
+
+Two verification commands produced noisy failures despite successful implementation work. Stopping the test server yielded `exitCode":130` with `status":"failed"`, even though its log showed successful requests such as `tools/call create_ticket /mcp 200`. A cleanup inspection also assumed Git metadata and failed with `fatal: not a git repository`, requiring a second source-inspection command without `git status`.

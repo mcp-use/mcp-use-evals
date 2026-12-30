@@ -1,0 +1,9 @@
+The main friction was API discovery: the agent first queried npm metadata and the package README (`npm view mcp-use readme --json`), but its transport search produced one large escaped line rather than focused guidance (`rg -n -i 'listen|streamable|serve|http|transport'`). It then relied on installed-package internals, grepping declarations for `"class MCPServer|listen\\(|serve\\(|streamable"` and reading `node_modules/mcp-use/dist/server.d.ts` plus `config.d.ts` to establish the listener and streamable HTTP API.
+
+Although the variant was “noskill,” the agent found and read the SDK’s bundled builder reference at `node_modules/mcp-use/node_modules/@mcp-use/cli/dist/agent-skills/mcp-builder/references/server.md`, which explicitly supplied the patterns `Import MCPServer from "mcp-use"` and `inputSchema: z.object(...)`. This appears to have resolved the tool-registration shape after the broader README search was unhelpful.
+
+The only implementation correction was a missing Node type dependency: the first typecheck failed with `Cannot find name 'process'. Do you need to install type definitions for node? Try npm i --save-dev @types/node`. The agent modified `package.json`, reinstalled, and the next `npx tsc --noEmit` succeeded.
+
+Dependency installation surfaced ecosystem papercuts that did not block the run: npm reported `5 vulnerabilities (1 high, 4 critical)` initially and later `4 critical severity vulnerabilities`; it also warned that `esbuild@0.28.2` had an install script “not yet covered by allowScripts.”
+
+Two final verification commands produced noisy non-product failures. Stopping the intentionally running server was recorded as `exitCode":130`, despite the preceding lifecycle calls succeeding, and the cleanup check failed because the blank workspace was not a repository: `fatal: not a git repository (or any of the parent directories): .git`.
