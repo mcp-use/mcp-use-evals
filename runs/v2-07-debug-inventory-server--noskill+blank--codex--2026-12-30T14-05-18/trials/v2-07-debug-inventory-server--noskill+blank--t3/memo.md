@@ -1,0 +1,7 @@
+The first inspection command was marked failed because it bundled `git status --short` into a directory without Git metadata, yielding `fatal: not a git repository (or any of the parent directories): .git`; this was harmless but avoidable.
+
+The agent spent several calls confirming an API shape the scaffold already demonstrated, explicitly saying `I’m checking the installed SDK interface next`, then grepping `node_modules/mcp-use` for `class MCPServer|listen\\(` and reading `dist/server.d.ts`, `dist/config.d.ts`, `dist/listen-address.d.ts`, and README excerpts. This suggests some discovery friction around `MCPServer.listen` and streamable HTTP/port behavior, although the declaration itself clearly showed `await server.listen(3000);`.
+
+Dependency setup also consumed time: `npm install` took `10s` and surfaced unrelated noise including `5 vulnerabilities (1 moderate, 4 high)` and an `esbuild@0.28.2` install-script warning. The actual repair was localized and straightforward, as the agent recognized immediately: `unknown-SKU cases throw, reservation adds instead of subtracting, and restocking updates a throwaway copy`.
+
+Verification was thorough but manually cumbersome: the agent constructed raw JSON-RPC/SSE `curl` requests with headers including `accept: application/json, text/event-stream` and `MCP-Protocol-Version: 2025-11-25`. The checks succeeded, returning `Reserved 3 of coffee-mug`, `insufficient stock for coffee-mug`, `Restocked 4 of coffee-mug`, and `SKU missing-sku not found`.
