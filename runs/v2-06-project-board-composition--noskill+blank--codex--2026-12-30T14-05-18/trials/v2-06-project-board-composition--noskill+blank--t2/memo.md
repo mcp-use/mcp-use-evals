@@ -1,0 +1,9 @@
+The agent had notable API-discovery friction and relied heavily on installed package internals rather than a concise SDK guide: it inspected `node_modules/mcp-use/README.md`, `dist/index.d.ts`, `dist/server.d.ts`, `dist/resources.d.ts`, and searched for `"resource\\(|Streamable|streamable|listen\\(|start\\("`. This did lead it to the crucial port-precedence documentation: `"Port precedence is the argument, PORT, config.port, then 3000"`.
+
+Dependency compatibility caused an avoidable detour. It initially installed `"zod@3.24.2"`, then `npm ls zod` exposed that mcp-use’s MCP dependencies used `"zod@4.6.7"`, prompting a second installation: `"npm install zod@4.6.7"`. A clearer peer/version requirement would reduce this uncertainty.
+
+The first typecheck failed because Node globals were not enabled despite `@types/node` being installed: `"Cannot find name 'process'... add 'node' to the types field in your tsconfig."` The agent then modified `tsconfig.json` and reran `npx tsc --noEmit` successfully.
+
+Final cleanup also took a wrong turn because the blank workspace was not a Git repository. The command `"git diff --check\ngit status --short"` produced `"warning: Not a git repository"` and a long usage dump, while the combined shell command exited `128`.
+
+Verification was thorough but repetitive. After already exercising initialization, both resources, all lifecycle transitions, both not-found tool paths, and template listing—with outputs such as `"Issue 1 resolved"` and `"Issue 999 not found"`—the agent announced `"one final fresh-process pass"` and started a second server. Server shutdown also required repeated process inspection and termination commands, including `"pgrep -af 'tsx index.ts'"`, `"kill 508 521"`, and later `"kill -TERM 619 632"`.
