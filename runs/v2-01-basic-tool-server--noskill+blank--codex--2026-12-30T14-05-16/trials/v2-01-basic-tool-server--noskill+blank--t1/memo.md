@@ -1,0 +1,7 @@
+The main friction was API discovery: the agent first queried npm metadata and the full README with `npm view mcp-use readme --json`, then inspected installed declarations using `rg -n "class MCPServer|serve\\(|listen\\(|start\\(|http" node_modules/mcp-use/dist`. One declaration probe took a wrong turn and exited 2 because it requested nonexistent files: `sed -n '1,240p' node_modules/mcp-use/dist/index-node.d.ts` and `node_modules/mcp-use/dist/node-bridge.d.ts`; the result was `"exitCode":2`. It recovered by narrowing the search to `rg -n -A45 -B10 "listen" node_modules/mcp-use/dist/server.d.ts`, eventually using `server.listen(getPort())` in `src/server.ts`.
+
+The blank-directory setup surfaced dependency warnings that were not addressed: npm reported `4 critical severity vulnerabilities` and warned that `esbuild@0.28.2` had an install script `not yet covered by allowScripts`. Despite that warning, execution and typechecking succeeded.
+
+Verification was thorough: the agent exercised `initialize`, `tools/call`, `tools/list`, and invalid input; the invalid call returned `Input validation error: Invalid arguments for tool add: a: Invalid input: expected number, received string`. The background server’s intentional termination appeared as a failed tool result—`"exitCode":130` and `"status":"failed"`—even though its output showed successful requests such as `tools/call add /mcp 200`.
+
+One final, unnecessary repository check also failed in the blank workspace: `git status --short && git diff` returned `fatal: not a git repository`.
