@@ -1,0 +1,7 @@
+The clearest SDK API papercut was the `listen` signature: the agent first passed an options object and hit `Argument of type '{ port: number; }' is not assignable to parameter of type 'number'`. It recovered by grepping the installed SDK declarations—`node_modules/mcp-use/dist/server.d.ts:343: listen(port?: number | undefined, options?: ListenOptions)`—then changed the call to `await server.listen(Number(process.env.PORT ?? 3000));` (`src/server.ts:65`).
+
+Setup also caused avoidable friction because dependencies were absent: `npm ls` reported `UNMET DEPENDENCY mcp-use@2.0.4` along with missing TypeScript, tsx, Zod, and Node types. The agent had to run `npm install`, which added `58 packages`, before typechecking or inspecting SDK declarations reliably.
+
+The initial reconnaissance command unnecessarily failed because it assumed Git metadata: `fatal: not a git repository (or any of the parent directories): .git`. This did not derail the repair, but it made the first tool call report `"status":"failed"`.
+
+For protocol verification, the agent used direct raw JSON-RPC requests rather than an SDK client, issuing `curl ... http://127.0.0.1:3100/mcp` with `initialize`, `tools/list`, and repeated `tools/call` payloads. This was verbose but successfully exposed state behavior, including `Reserved 3 of coffee-mug`, `insufficient stock`, `Restocked 4 of coffee-mug`, and `coffee-mug: 9`.
