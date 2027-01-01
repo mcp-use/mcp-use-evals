@@ -1,0 +1,11 @@
+The decisive wrong turn was placing the entry at repository root as `index.ts`, while the deterministic check searched `src/server.ts` and `src/index.ts`; the produced source is `index.ts`, and the reported failure says `entry: FAIL — no entry file found (tried: src/server.ts, src/index.ts)`. This was an SDK/workflow mismatch: the agent followed the installed README’s explicit guidance, `Replace its index.ts with a view-bound tool like this`, and the SDK itself accepted that layout with `[mcp-use] built index.ts + views ... → .mcp-use/build/index.js`.
+
+Dependency resolution cost an extra install attempt because the initial Zod choice conflicted with a transitive peer: `Found: zod@3.25.76` followed by `peer zod@"^4.2.0" from @mcp-use/client@2.7.0`. The agent then modified `package.json` and reran `npm install` successfully.
+
+The agent relied heavily on installed-package discovery rather than a skill file: it inspected `node_modules/mcp-use/README.md`, several `node_modules/mcp-use/dist/*.d.ts` files, and `node_modules/mcp-use/dist/react/hooks/use-tool-context.d.ts`. It also queried and packed the scaffold package with `npm pack create-mcp-use-app@2.2.0 --dry-run`, which exposed `dist/templates/blank/index.ts`; that reinforced the root-entry convention that later conflicted with the grader.
+
+TypeScript exposed an API/type papercut around readonly fixture data: the first typecheck failed because the callback result contained `readonly timeline: readonly [...]` while the output schema expected `timeline: string[]`. The agent fixed this in `index.ts` with `timeline: [...incident.timeline]`.
+
+Verification also took an avoidable retry because the first SSE parser searched incorrectly: `const line = body.split("\\n").find(...)` led to `Error: tools/list failed` despite the response containing `event: message` and `data: {...}`. The replacement `const match = body.match(/data: (.+)/);` succeeded and reported both resources and their distinct result views.
+
+A final repository check assumed Git metadata and failed with `fatal: not a git repository`; the agent recovered by using `find` directly.
