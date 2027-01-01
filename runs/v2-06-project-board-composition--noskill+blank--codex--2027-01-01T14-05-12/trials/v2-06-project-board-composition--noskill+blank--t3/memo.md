@@ -1,0 +1,7 @@
+The agent had to discover the API shape from package metadata and installed declarations rather than immediately coding: it fetched `npm view mcp-use readme` and then searched `node_modules` with `rg -n "resource\\(|class MCPServer|listen\\("`, followed by opening `node_modules/mcp-use/dist/server.d.ts`, `resources.d.ts`, and `tools.d.ts`. One inspection command lost a turn to shell quoting—`syntax error near unexpected token '('`—before being corrected.
+
+Dependency setup required a second explicit Zod install (`npm install zod@'^4.3.6'`), and the first typecheck failed because Node types were absent: `Cannot find name 'process'. Do you need to install type definitions for node?`; the agent then added `@types/node`.
+
+The verification CLI introduced additional setup overhead by installing another package tree on first use: `[mcp-use] installing @mcp-use/client into /root/.mcp-use/client-sdk…`. The agent also needed several help/discovery calls—`npx mcp-use client --help`, `npx mcp-use client tracker --help`, and separate `resources --help` / `tools --help`—before exercising the lifecycle.
+
+A final generic cleanup check was mismatched to the blank workspace: `git diff --check` failed with `warning: Not a git repository`, forcing another file/process check. Process shutdown also needed a follow-up because the first `kill 482 516` still showed `516 node node_modules/.bin/tsx src/server.ts`; a subsequent `pgrep` confirmed it was gone.
