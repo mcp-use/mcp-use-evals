@@ -1,0 +1,9 @@
+The agent relied heavily on installed package internals rather than docs, first searching `node_modules/mcp-use` with `rg -n "fromOpenAPI|streamable|StreamableHTTP|MCPServer"` and then reading `node_modules/mcp-use/dist/openapi/types.d.ts` and `server.d.ts`. This discovery had minor command friction: one lookup failed with `node_modules/mcp-use/dist/server.js: No such file or directory`, and two searches produced `regex parse error` / `unclosed group`.
+
+TypeScript caught one implementation issue after the first build: `src/server.ts(112,11): error TS2322: Type 'unknown' is not assignable to type 'number'.` The final source also bypassed the SDK’s OpenAPI type with `spec: orderOpenApi as never` (`src/server.ts`), suggesting the parsed `Record<string, unknown>` document was awkward to pass into `fromOpenAPI`.
+
+A manual curl handshake initially failed because streamable HTTP required a non-obvious Accept header combination: `406 Not Acceptable` with `Client must accept both application/json and text/event-stream`. The SDK client then worked, as shown by `Verified tools and create → retrieve → cancel → missing lifecycle over MCP.`
+
+Most wasted time came from process management during repeated verification. Killing the npm wrapper left child processes alive—`node node_modules/.bin/tsx src/server.ts` and its Node child remained—and the next launch failed with `EADDRINUSE: address already in use 127.0.0.1:3210`. The stale server also retained order state, causing the rerun to fail at `Error: Create did not return ord-1001`; after explicitly killing all listed PIDs, verification passed. Diagnostic tooling added another small snag because `/bin/bash: line 1: ss: command not found`.
+
+Running the SDK created an unexpected workspace artifact, `./.mcp-use/usage.json`, containing `{"schemaVersion":1,"serverId":"7388f265-b75e-44fb-8329-3ede2e8fa8f0"}`; the agent noticed and deleted it before finishing.
