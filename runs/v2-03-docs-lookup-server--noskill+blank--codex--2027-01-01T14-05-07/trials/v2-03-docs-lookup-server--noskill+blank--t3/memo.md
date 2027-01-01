@@ -1,0 +1,9 @@
+The agent had to discover the SDK shape rather than relying on a skill or ready scaffold. It first fetched npm metadata and the package README with `npm view mcp-use readme`, which pointed to `https://docs.mcp-use.com/v2/typescript/getting-started/welcome`, then inspected installed declarations using `rg -n "resource\\(" node_modules/mcp-use` and `sed -n '1,280p' node_modules/mcp-use/dist/server.d.ts`. The declarations were useful enough to reveal details such as `MCPServer.listen`, resource callbacks, and templates, but this added several exploratory calls before implementation.
+
+The main verification wrong turn was assuming the CLI exposed resource templates: `npx mcp-use client docs resources templates list` failed with `Usage: mcp-use client docs <tools|resources|prompts|events|auth> ...`. Running `npx mcp-use client docs resources --help` then showed only `list` and `read <uri>`, so template discovery could not be verified through that CLI path.
+
+A second avoidable verification failure came from chaining an unrelated repository check after successful MCP and typecheck commands: `git status --short` produced `fatal: not a git repository (or any of the parent directories): .git`, making the whole command exit `128` despite the preceding missing-page read succeeding.
+
+Dependency setup also surfaced ecosystem noise: installation reported `4 critical severity vulnerabilities` and warned that `esbuild@0.28.2` had an install script “`not yet covered by allowScripts`.” Neither blocked the passing implementation, but both are papercuts in an otherwise blank-directory setup.
+
+The final implementation itself used the expected APIs cleanly: `src/server.ts` registers `server.resource(...)`, `server.resourceTemplate(...)`, and a Zod-backed `inputSchema: searchDocsInput`, then starts HTTP serving with `await server.listen(port, { host: "127.0.0.1" })`.
